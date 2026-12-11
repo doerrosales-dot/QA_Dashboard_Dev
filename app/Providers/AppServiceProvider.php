@@ -27,6 +27,12 @@ class AppServiceProvider extends ServiceProvider
             return '/'.ltrim($path, '/');
         });
 
+        RateLimiter::for('login', function (Request $request) {
+            return Limit::perMinute(10)->by((string) $request->ip())->response(function () {
+                return response()->view('errors.429', [], 429);
+            });
+        });
+
         RateLimiter::for('desk', function (Request $request) {
             return Limit::perMinute(120)->by((string) $request->ip())->response(function () {
                 return response()->view('errors.429', [], 429);

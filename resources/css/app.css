@@ -96,3 +96,46 @@
 .markdown input[type='checkbox'] {
     margin-right: 0.4rem;
 }
+
+@keyframes login-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes login-logo-settle {
+    from {
+        opacity: 0;
+        transform: scale(0.92) translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.login-reveal {
+    animation: login-reveal 0.7s ease-out both;
+}
+
+.login-reveal-delay {
+    animation-delay: 0.12s;
+}
+
+.login-logo {
+    animation: login-logo-settle 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-reveal,
+    .login-logo {
+        animation: none;
+    }
+}
