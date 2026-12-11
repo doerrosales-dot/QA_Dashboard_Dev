@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: qa-dashboard
+    runtime: docker
+    plan: free
+    healthCheckPath: /login
+    envVars:
+      - key: APP_KEY
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: TRELLO_API_KEY
+        sync: false
+      - key: TRELLO_TOKEN
+        sync: false
+      - key: TRELLO_BOARD_ID
+        value: 5oj0clmi
+      - key: TRELLO_CACHE_SECONDS
+        value: "180"
