@@ -31,10 +31,10 @@
             <section class="login-reveal login-reveal-delay w-full max-w-md border border-[#cbbfae] bg-[#fbf8f3] px-5 py-6 shadow-[0_24px_60px_rgba(34,30,26,0.16)] sm:px-7 sm:py-8">
                 <h2 class="font-serif text-2xl text-[#221e1a]">Enter the desk</h2>
                 <p class="mt-2 text-sm leading-6 text-[#5c554d]">
-                    @if ($passwordRequired)
+                    @if ($deskConfigured)
                         Use the shared desk password for this environment.
                     @else
-                        No desk password is set yet. Continue to open the board.
+                        This desk is locked until a desk password is configured for the environment.
                     @endif
                 </p>
 
@@ -44,17 +44,15 @@
                     <div class="flex flex-col gap-2">
                         <label for="password" class="text-xs font-medium uppercase tracking-[0.16em] text-[#5c554d]">
                             Password
-                            @unless ($passwordRequired)
-                                <span class="normal-case tracking-normal text-[#6b635a]">(optional)</span>
-                            @endunless
                         </label>
                         <input
                             id="password"
                             name="password"
                             type="password"
                             autocomplete="current-password"
-                            @if ($passwordRequired) required @endif
-                            class="border border-[#cbbfae] bg-[#efeae1] px-3 py-2.5 text-[#221e1a] outline-none ring-[#221e1a]/20 transition focus:ring-2"
+                            required
+                            @disabled(! $deskConfigured)
+                            class="border border-[#cbbfae] bg-[#efeae1] px-3 py-2.5 text-[#221e1a] outline-none ring-[#221e1a]/20 transition focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60"
                             @if ($errors->has('password')) aria-invalid="true" aria-describedby="password-error" @endif
                         >
                         @error('password')
@@ -64,7 +62,8 @@
 
                     <button
                         type="submit"
-                        class="inline-flex items-center justify-center bg-[#221e1a] px-4 py-2.5 text-sm font-medium text-[#fbf8f3] transition hover:bg-[#221e1a]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#221e1a]"
+                        @disabled(! $deskConfigured)
+                        class="inline-flex items-center justify-center bg-[#221e1a] px-4 py-2.5 text-sm font-medium text-[#fbf8f3] transition hover:bg-[#221e1a]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#221e1a] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         Open Bug Ledger
                     </button>

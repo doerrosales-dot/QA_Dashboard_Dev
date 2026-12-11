@@ -15,7 +15,7 @@ class LoginController extends Controller
         }
 
         return view('auth.login', [
-            'passwordRequired' => filled(config('desk.password')),
+            'deskConfigured' => filled(config('desk.password')),
         ]);
     }
 

@@ -19,10 +19,8 @@ class StoreLoginRequest extends FormRequest
      */
     public function rules(): array
     {
-        $passwordRequired = filled(config('desk.password'));
-
         return [
-            'password' => [$passwordRequired ? 'required' : 'nullable', 'string', 'max:200'],
+            'password' => ['required', 'string', 'max:200'],
         ];
     }
 
@@ -31,7 +29,9 @@ class StoreLoginRequest extends FormRequest
         $expected = config('desk.password');
 
         if (! is_string($expected) || $expected === '') {
-            return;
+            throw ValidationException::withMessages([
+                'password' => 'This desk is locked until a desk password is configured.',
+            ]);
         }
 
         $provided = (string) $this->input('password', '');

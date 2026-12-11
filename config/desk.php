@@ -7,9 +7,9 @@ return [
     | Desk password
     |--------------------------------------------------------------------------
     |
-    | Optional shared password for the QA desk login page. Leave empty to let
-    | anyone with the login page open the desk. Accepts a plain string or a
-    | bcrypt hash ($2y$...).
+    | Required shared password for the QA desk login page. Accepts a plain
+    | string or a bcrypt hash ($2y$...). The desk stays locked until this
+    | value is set in the environment.
     |
     */
 

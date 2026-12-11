@@ -17,7 +17,7 @@ php artisan key:generate
 php artisan serve --host=127.0.0.1 --port=8471
 ```
 
-Open `http://127.0.0.1:8471`. The desk starts at `/login`. Set `DESK_PASSWORD` in `.env` if you want a shared password; leave it empty to continue without one.
+Open `http://127.0.0.1:8471`. The desk starts at `/login` and stays locked until `DESK_PASSWORD` is set in `.env`.
 
 ## Connect Trello
 
@@ -43,4 +43,4 @@ The key and token stay on the server. Card descriptions are rendered as Markdown
 
 ## Publish hosting
 
-`vercel.json` points the host at Laravel’s `public` folder (not Vite’s default `dist`), serves `/build` assets, and routes other requests through `api/index.php`. Set `APP_KEY`, `TRELLO_API_KEY`, `TRELLO_TOKEN`, and optionally `DESK_PASSWORD` as app secrets before relying on the live board.
+`vercel.json` points the host at Laravel’s `public` folder (not Vite’s default `dist`), serves `/build` assets, and routes other requests through `api/index.php`. Set `APP_KEY`, `TRELLO_API_KEY`, `TRELLO_TOKEN`, and `DESK_PASSWORD` as app secrets before relying on the live board.
