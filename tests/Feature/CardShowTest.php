@@ -20,6 +20,10 @@ class CardShowTest extends TestCase
         $response->assertSee('Confirm the pin moves to the next stop');
         $response->assertSee('The pin only refreshes after a cold start.');
         $response->assertSee('China time');
+        $response->assertSee('Triage');
+        $response->assertSee('Card 1 of 2');
+        $response->assertSee('In progress');
+        $response->assertSee('Ready for QA');
     }
 
     public function test_unknown_card_returns_404(): void
@@ -40,6 +44,14 @@ class CardShowTest extends TestCase
                 [['name' => 'Bug', 'color' => 'red']],
                 ['desc' => "# Overlap\n\n<script>alert(1)</script>\n\n[bad](javascript:alert(1))\n\n<img src=\"x\" onerror=\"alert(1)\">\n\nSee [the notes](https://example.com/notes)."],
             )),
+            'api.trello.com/1/boards/*/lists*' => Http::response([
+                ['id' => '111111111111111111111111', 'name' => 'Triage', 'pos' => 1],
+                ['id' => '333333333333333333333333', 'name' => 'Current Sprint', 'pos' => 2],
+            ]),
+            'api.trello.com/1/lists/*/cards*' => Http::response([
+                ['id' => 'bbbbbbbbbbbbbbbbbbbbbbbb', 'pos' => 100],
+                ['id' => 'eeeeeeeeeeeeeeeeeeeeeeee', 'pos' => 200],
+            ]),
         ]);
 
         $response = $this->get('/cards/bbbbbbbbbbbbbbbbbbbbbbbb');
@@ -47,6 +59,9 @@ class CardShowTest extends TestCase
         $response->assertOk();
         $response->assertSee('Overlap');
         $response->assertSee('https://example.com/notes', false);
+        $response->assertSee('Triage');
+        $response->assertSee('Card 1 of 2');
+        $response->assertSee('Current Sprint');
         $response->assertDontSee('<script>', false);
         $response->assertDontSee('javascript:', false);
         $response->assertDontSee('onerror', false);

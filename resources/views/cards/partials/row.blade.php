@@ -5,7 +5,10 @@
                 {{ $kind === 'bug' ? 'Bug' : 'Bugfix' }}
             </span>
         @endforeach
-        <p class="text-xs text-muted">{{ $card['board_name'] }} · {{ $card['list_name'] }}</p>
+        <p class="border border-line px-2 py-0.5 text-xs font-medium text-ink">{{ $card['list_name'] }}</p>
+        @if (($card['list_index'] ?? 0) > 0 && ($card['list_total'] ?? 0) > 0)
+            <p class="text-xs text-muted">Card {{ $card['list_index'] }} of {{ $card['list_total'] }}</p>
+        @endif
     </div>
 
     <h2 class="font-serif text-2xl leading-tight">

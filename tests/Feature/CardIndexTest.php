@@ -20,6 +20,8 @@ class CardIndexTest extends TestCase
         $response->assertSee('Map pin lands on the previous job');
         $response->assertSee('Compress site photos before upload');
         $response->assertSee('Overdue');
+        $response->assertSee('Triage');
+        $response->assertSee('Card 1 of 2');
     }
 
     public function test_bug_filter_hides_bugfix_cards(): void

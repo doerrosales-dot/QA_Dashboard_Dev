@@ -32,10 +32,12 @@
                                 {{ $kind === 'bug' ? 'Bug' : 'Bugfix' }}
                             </span>
                         @endforeach
-                        <p class="text-xs text-muted">{{ $card['board_name'] }} · {{ $card['list_name'] }}</p>
+                        <p class="text-xs text-muted">{{ $card['board_name'] }}</p>
                     </div>
                     <h1 class="font-serif text-4xl leading-tight tracking-tight">{{ $card['name'] }}</h1>
                 </div>
+
+                @include('cards.partials.lane', ['card' => $card])
 
                 <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
                 <div class="flex flex-col gap-8">
@@ -86,6 +88,14 @@
                 </div>
 
                 <aside class="flex flex-col gap-4 border border-line bg-panel p-4 lg:sticky lg:top-4">
+                    <div class="flex flex-col gap-1">
+                        <h2 class="text-xs font-medium uppercase tracking-[0.16em] text-muted">List</h2>
+                        <p class="text-sm font-medium">{{ $card['list_name'] }}</p>
+                        @if (($card['list_index'] ?? 0) > 0 && ($card['list_total'] ?? 0) > 0)
+                            <p class="text-sm text-muted">Card {{ $card['list_index'] }} of {{ $card['list_total'] }} in this list</p>
+                        @endif
+                    </div>
+
                     <div class="flex flex-col gap-1">
                         <h2 class="text-xs font-medium uppercase tracking-[0.16em] text-muted">People</h2>
                         @if ($card['members'] === [])

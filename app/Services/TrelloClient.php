@@ -16,7 +16,7 @@ use Throwable;
 
 class TrelloClient
 {
-    private const CARD_FIELDS = 'name,desc,due,dueComplete,labels,url,shortUrl,dateLastActivity,idList,idBoard,idMembers,badges,closed';
+    private const CARD_FIELDS = 'name,desc,due,dueComplete,labels,url,shortUrl,dateLastActivity,idList,idBoard,idMembers,badges,closed,pos';
 
     public function configured(): bool
     {
@@ -47,7 +47,7 @@ class TrelloClient
         $payload = $this->request('boards/'.$boardId, [
             'fields' => 'name,url',
             'lists' => 'open',
-            'list_fields' => 'name',
+            'list_fields' => 'name,pos',
             'members' => 'all',
             'member_fields' => 'fullName,username,avatarUrl',
             'cards' => 'open',
@@ -57,10 +57,13 @@ class TrelloClient
             'card_checklists' => 'all',
         ]);
 
-        $snapshot = $this->snapshot($this->cardsFromBoard($payload), true);
+        $boardLists = $this->orderedLists($payload['lists'] ?? []);
+        $positions = $this->listPositions($payload['cards'] ?? []);
+        $snapshot = $this->snapshot($this->cardsFromBoard($payload, $boardLists, $positions), true);
         $name = trim((string) ($payload['name'] ?? ''));
         $snapshot['board_name'] = $name !== '' ? $name : 'Trello board';
         $snapshot['board_url'] = SafeUrl::trelloCard(is_string($payload['url'] ?? null) ? $payload['url'] : null);
+        $snapshot['board_lists'] = $boardLists;
 
         return $snapshot;
     }
@@ -101,7 +104,7 @@ class TrelloClient
             return null;
         }
 
-        return $card;
+        return $this->withListPlacement($card);
     }
 
     /**
@@ -115,6 +118,7 @@ class TrelloClient
      *     needs_board: bool,
      *     board_name: string|null,
      *     board_url: string|null,
+     *     board_lists: list<array{id: string, name: string}>,
      *     cards: list<array<string, mixed>>
      * }
      */
@@ -134,15 +138,18 @@ class TrelloClient
             'needs_board' => false,
             'board_name' => null,
             'board_url' => null,
+            'board_lists' => [],
             'cards' => $cards,
         ];
     }
 
     /**
      * @param  array<string, mixed>  $payload
+     * @param  list<array{id: string, name: string}>  $boardLists
+     * @param  array<string, array{index: int, total: int}>  $positions
      * @return list<array<string, mixed>>
      */
-    private function cardsFromBoard(array $payload): array
+    private function cardsFromBoard(array $payload, array $boardLists, array $positions): array
     {
         $lists = [];
 
@@ -170,12 +177,145 @@ class TrelloClient
             $list = $lists[(string) ($card['idList'] ?? '')] ?? null;
             $normalized = $this->normalize($card, $payload, is_array($list) ? $list : null, $members);
 
-            if ($normalized !== null) {
-                $cards[] = $normalized;
+            if ($normalized === null) {
+                continue;
             }
+
+            $placement = $positions[$normalized['id']] ?? ['index' => 0, 'total' => 0];
+            $normalized['list_index'] = $placement['index'];
+            $normalized['list_total'] = $placement['total'];
+            $normalized['board_lists'] = $boardLists;
+            $cards[] = $normalized;
         }
 
         return $cards;
+    }
+
+    /**
+     * @param  array<string, mixed>  $card
+     * @return array<string, mixed>
+     */
+    private function withListPlacement(array $card): array
+    {
+        $listId = (string) ($card['list_id'] ?? '');
+        $boardId = (string) ($card['board_id'] ?? '');
+
+        $boardLists = [];
+        $positions = [];
+
+        if (preg_match('/^[a-f0-9]{8,24}$/i', $boardId) === 1) {
+            $listsPayload = $this->request('boards/'.$boardId.'/lists', [
+                'fields' => 'name,pos',
+                'filter' => 'open',
+            ]);
+            $boardLists = $this->orderedLists($listsPayload);
+        }
+
+        if (preg_match('/^[a-f0-9]{8,24}$/i', $listId) === 1) {
+            $listCards = $this->request('lists/'.$listId.'/cards', [
+                'fields' => 'id,pos',
+                'filter' => 'open',
+            ]);
+            $positions = $this->listPositions($listCards, $listId);
+        }
+
+        $placement = $positions[$card['id']] ?? ['index' => 0, 'total' => 0];
+        $card['list_index'] = $placement['index'];
+        $card['list_total'] = $placement['total'];
+        $card['board_lists'] = $boardLists;
+
+        return $card;
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    private function orderedLists(mixed $lists): array
+    {
+        if (! is_array($lists)) {
+            return [];
+        }
+
+        $rows = [];
+
+        foreach ($lists as $list) {
+            if (! is_array($list) || ! isset($list['id'])) {
+                continue;
+            }
+
+            $name = trim((string) ($list['name'] ?? ''));
+
+            $rows[] = [
+                'id' => (string) $list['id'],
+                'name' => $name !== '' ? $name : 'List',
+                'pos' => is_numeric($list['pos'] ?? null) ? (float) $list['pos'] : 0.0,
+            ];
+        }
+
+        usort($rows, function (array $left, array $right): int {
+            return $left['pos'] <=> $right['pos']
+                ?: strcmp($left['id'], $right['id']);
+        });
+
+        return array_map(fn (array $list): array => [
+            'id' => $list['id'],
+            'name' => $list['name'],
+        ], $rows);
+    }
+
+    /**
+     * @return array<string, array{index: int, total: int}>
+     */
+    private function listPositions(mixed $cards, ?string $forcedListId = null): array
+    {
+        if (! is_array($cards)) {
+            return [];
+        }
+
+        $grouped = [];
+
+        foreach ($cards as $card) {
+            if (! is_array($card) || ($card['closed'] ?? false) === true) {
+                continue;
+            }
+
+            $id = (string) ($card['id'] ?? '');
+
+            if (preg_match('/^[a-f0-9]{8,24}$/i', $id) !== 1) {
+                continue;
+            }
+
+            $listId = $forcedListId ?? (string) ($card['idList'] ?? '');
+
+            if ($listId === '') {
+                continue;
+            }
+
+            $grouped[$listId][] = [
+                'id' => $id,
+                'pos' => is_numeric($card['pos'] ?? null) ? (float) $card['pos'] : 0.0,
+            ];
+        }
+
+        $positions = [];
+
+        foreach ($grouped as $rows) {
+            usort($rows, function (array $left, array $right): int {
+                return $left['pos'] <=> $right['pos']
+                    ?: strcmp($left['id'], $right['id']);
+            });
+
+            $total = count($rows);
+
+            foreach ($rows as $index => $row) {
+                $positions[$row['id']] = [
+                    'index' => $index + 1,
+                    'total' => $total,
+                ];
+            }
+        }
+
+        return $positions;
     }
 
     /**
@@ -248,6 +388,9 @@ class TrelloClient
             'board_name' => trim((string) ($boardData['name'] ?? 'Trello board')),
             'list_id' => (string) ($listData['id'] ?? $card['idList'] ?? ''),
             'list_name' => trim((string) ($listData['name'] ?? 'List')),
+            'list_index' => 0,
+            'list_total' => 0,
+            'board_lists' => [],
             'kinds' => array_values($kinds),
             'labels' => $labels,
             'due' => $due,

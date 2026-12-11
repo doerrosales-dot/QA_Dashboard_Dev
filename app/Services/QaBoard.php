@@ -108,6 +108,7 @@ class QaBoard
             'needs_board' => false,
             'board_name' => null,
             'board_url' => null,
+            'board_lists' => [],
             'cards' => [],
         ];
     }
@@ -122,6 +123,7 @@ class QaBoard
      *     needs_board: bool,
      *     board_name: null,
      *     board_url: null,
+     *     board_lists: list<empty>,
      *     cards: list<empty>
      * }
      */
@@ -136,6 +138,7 @@ class QaBoard
             'needs_board' => true,
             'board_name' => null,
             'board_url' => null,
+            'board_lists' => [],
             'cards' => [],
         ];
     }

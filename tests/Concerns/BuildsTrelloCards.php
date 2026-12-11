@@ -2,6 +2,8 @@
 
 namespace Tests\Concerns;
 
+use Illuminate\Support\Facades\Http;
+
 trait BuildsTrelloCards
 {
     protected function connectTrello(?string $boardId = 'aaaaaaaaaaaaaaaaaaaaaaaa'): void
@@ -33,6 +35,16 @@ trait BuildsTrelloCards
             'idList' => '111111111111111111111111',
             'idBoard' => 'aaaaaaaaaaaaaaaaaaaaaaaa',
             'idMembers' => ['222222222222222222222222'],
+            'pos' => 65535,
+            'list' => [
+                'id' => '111111111111111111111111',
+                'name' => 'Triage',
+            ],
+            'board' => [
+                'id' => 'aaaaaaaaaaaaaaaaaaaaaaaa',
+                'name' => 'Release',
+                'url' => 'https://trello.com/b/release/release',
+            ],
             'labels' => $labels,
             'badges' => [
                 'comments' => 0,
@@ -41,6 +53,20 @@ trait BuildsTrelloCards
                 'checkItemsChecked' => 0,
             ],
         ], $extra);
+    }
+
+    protected function fakeCardPlacement(): void
+    {
+        Http::fake([
+            'api.trello.com/1/boards/*/lists*' => Http::response([
+                ['id' => '111111111111111111111111', 'name' => 'Triage', 'pos' => 1],
+                ['id' => '333333333333333333333333', 'name' => 'Current Sprint', 'pos' => 2],
+            ]),
+            'api.trello.com/1/lists/*/cards*' => Http::response([
+                ['id' => 'bbbbbbbbbbbbbbbbbbbbbbbb', 'pos' => 100],
+                ['id' => 'eeeeeeeeeeeeeeeeeeeeeeee', 'pos' => 200],
+            ]),
+        ]);
     }
 
     /**
@@ -54,7 +80,8 @@ trait BuildsTrelloCards
             'name' => 'Release',
             'url' => 'https://trello.com/b/release/release',
             'lists' => [
-                ['id' => '111111111111111111111111', 'name' => 'Triage'],
+                ['id' => '111111111111111111111111', 'name' => 'Triage', 'pos' => 1],
+                ['id' => '333333333333333333333333', 'name' => 'Current Sprint', 'pos' => 2],
             ],
             'members' => [
                 [

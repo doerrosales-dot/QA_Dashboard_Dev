@@ -31,6 +31,7 @@ class SampleBoard
             'needs_board' => false,
             'board_name' => 'Northline QA (sample)',
             'board_url' => null,
+            'board_lists' => $this->boardLists(),
             'cards' => $this->cards(),
         ];
     }
@@ -50,11 +51,24 @@ class SampleBoard
     }
 
     /**
+     * @return list<array{id: string, name: string}>
+     */
+    private function boardLists(): array
+    {
+        return [
+            ['id' => 'sample-triage', 'name' => 'Triage'],
+            ['id' => 'sample-progress', 'name' => 'In progress'],
+            ['id' => 'sample-qa', 'name' => 'Ready for QA'],
+            ['id' => 'sample-verified', 'name' => 'Verified'],
+        ];
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
     private function cards(): array
     {
-        return [
+        $cards = [
             $this->card(
                 id: 'sample-map-pin',
                 name: 'Map pin lands on the previous job',
@@ -243,6 +257,25 @@ MD,
                 activity: now()->subHours(10)->toIso8601String(),
             ),
         ];
+
+        $boardLists = $this->boardLists();
+        $grouped = [];
+
+        foreach ($cards as $index => $card) {
+            $grouped[(string) $card['list_id']][] = $index;
+        }
+
+        foreach ($grouped as $indexes) {
+            $total = count($indexes);
+
+            foreach ($indexes as $position => $cardIndex) {
+                $cards[$cardIndex]['list_index'] = $position + 1;
+                $cards[$cardIndex]['list_total'] = $total;
+                $cards[$cardIndex]['board_lists'] = $boardLists;
+            }
+        }
+
+        return $cards;
     }
 
     /**
@@ -308,6 +341,9 @@ MD,
             'board_name' => 'Northline QA (sample)',
             'list_id' => $listId,
             'list_name' => $listName,
+            'list_index' => 0,
+            'list_total' => 0,
+            'board_lists' => [],
             'kinds' => [$kind],
             'labels' => $labelRows,
             'due' => $due,

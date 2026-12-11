@@ -32,5 +32,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="TRELLO_API_KEY" value=""/>
+        <env name="TRELLO_TOKEN" value=""/>
+        <env name="TRELLO_BOARD_ID" value=""/>
     </php>
 </phpunit>
