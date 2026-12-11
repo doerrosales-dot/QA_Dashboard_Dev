@@ -52,6 +52,8 @@
             <p class="text-sm text-muted">{{ $stats['unassigned'] }} {{ $stats['unassigned'] === 1 ? 'card is' : 'cards are' }} unassigned.</p>
         @endif
 
+        @include('cards.partials.trend', ['trend' => $trend, 'filters' => $filters])
+
         <div class="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
             <details class="border border-line bg-panel lg:hidden" @if ($filters->isActive()) open @endif>
                 <summary class="cursor-pointer px-4 py-3 text-sm font-medium">Filters</summary>

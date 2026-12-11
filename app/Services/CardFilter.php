@@ -14,6 +14,7 @@ class CardFilter
         public string $q = '',
         public string $sort = 'activity',
         public string $due = 'any',
+        public string $period = 'day',
     ) {}
 
     public static function fromRequest(Request $request): self
@@ -21,6 +22,7 @@ class CardFilter
         $tag = $request->string('tag')->toString();
         $sort = $request->string('sort')->toString();
         $due = $request->string('due')->toString();
+        $period = $request->string('period')->toString();
 
         return new self(
             tag: in_array($tag, ['bug', 'bugfix'], true) ? $tag : 'all',
@@ -29,6 +31,7 @@ class CardFilter
             q: Str::of($request->string('q')->toString())->squish()->limit(120, '')->toString(),
             sort: in_array($sort, ['activity', 'due', 'name'], true) ? $sort : 'activity',
             due: in_array($due, ['overdue', 'upcoming', 'none', 'met'], true) ? $due : 'any',
+            period: in_array($period, BugTrend::PERIODS, true) ? $period : 'day',
         );
     }
 
@@ -45,6 +48,7 @@ class CardFilter
             'q' => array_key_exists('q', $overrides) ? $overrides['q'] : $this->q,
             'sort' => $overrides['sort'] ?? $this->sort,
             'due' => $overrides['due'] ?? $this->due,
+            'period' => $overrides['period'] ?? $this->period,
         ];
 
         return array_filter($values, function (string $value, string $key): bool {
@@ -61,6 +65,10 @@ class CardFilter
             }
 
             if ($key === 'due' && $value === 'any') {
+                return false;
+            }
+
+            if ($key === 'period' && $value === 'day') {
                 return false;
             }
 

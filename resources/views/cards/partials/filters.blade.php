@@ -17,6 +17,9 @@
         @if ($filters->tag !== 'all')
             <input type="hidden" name="tag" value="{{ $filters->tag }}">
         @endif
+        @if ($filters->period !== 'day')
+            <input type="hidden" name="period" value="{{ $filters->period }}">
+        @endif
 
         <div class="flex flex-col gap-1">
             <label for="{{ $prefix }}-q" class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Search</label>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\TrelloException;
+use App\Services\BugTrend;
 use App\Services\CardFilter;
 use App\Services\QaBoard;
 use Illuminate\Contracts\View\View;
@@ -10,7 +11,7 @@ use Illuminate\Http\Request;
 
 class CardController extends Controller
 {
-    public function index(Request $request, QaBoard $board): View
+    public function index(Request $request, QaBoard $board, BugTrend $trend): View
     {
         $snapshot = $board->snapshot();
         $filters = CardFilter::fromRequest($request);
@@ -21,6 +22,7 @@ class CardController extends Controller
             'cards' => $filters->apply($snapshot['cards']),
             'stats' => $filters->stats($snapshot['cards']),
             'lists' => $filters->options($snapshot['cards'], 'list_id', 'list_name'),
+            'trend' => $trend->series($snapshot['cards'], $filters->period),
         ]);
     }
 

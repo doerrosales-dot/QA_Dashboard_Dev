@@ -109,6 +109,7 @@ MD,
                     'at' => now()->subHours(3)->toIso8601String(),
                 ]],
                 activity: now()->subHours(2)->toIso8601String(),
+                createdAt: now('Asia/Shanghai')->subHours(6)->toIso8601String(),
             ),
             $this->card(
                 id: 'sample-invoice-tax',
@@ -134,6 +135,7 @@ MD,
                 ]],
                 activity: now()->subHours(5)->toIso8601String(),
                 labels: ['Billing'],
+                createdAt: now('Asia/Shanghai')->subDays(2)->toIso8601String(),
             ),
             $this->card(
                 id: 'sample-offline-sync',
@@ -160,6 +162,7 @@ MD,
                     ],
                 ]],
                 activity: now()->subHour()->toIso8601String(),
+                createdAt: now('Asia/Shanghai')->subDays(5)->toIso8601String(),
             ),
             $this->card(
                 id: 'sample-safari-sso',
@@ -174,6 +177,7 @@ On Safari 18, signing in with the company identity provider returns the dispatch
 Chrome on the same Mac completes the round trip. The Safari network log shows the callback, then an immediate redirect back to `/login`.
 MD,
                 activity: now()->subHours(8)->toIso8601String(),
+                createdAt: now('Asia/Shanghai')->subDays(12)->toIso8601String(),
             ),
             $this->card(
                 id: 'sample-week-picker',
@@ -192,6 +196,7 @@ The week control labeled the selected range one week early for dispatchers in a 
 Verified on the scheduling board after the date helper started from the China calendar day instead of UTC midnight.
 MD,
                 activity: now()->subDays(1)->toIso8601String(),
+                createdAt: now('Asia/Shanghai')->subDays(45)->toIso8601String(),
             ),
             $this->card(
                 id: 'sample-photo-compress',
@@ -301,6 +306,7 @@ MD,
         array $comments = [],
         array $attachments = [],
         array $labels = [],
+        ?string $createdAt = null,
     ): array {
         $done = 0;
         $total = 0;
@@ -354,6 +360,7 @@ MD,
             'checklists' => $checklists,
             'comments' => $comments,
             'comment_count' => count($comments),
+            'created_at' => $createdAt ?? $activity,
             'last_activity' => $activity,
             'checklist_done' => $done,
             'checklist_total' => $total,

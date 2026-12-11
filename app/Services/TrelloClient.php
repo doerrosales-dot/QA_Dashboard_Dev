@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\CardKind;
 use App\Exceptions\TrelloException;
+use App\Support\CardCreatedAt;
 use App\Support\CardMarkdown;
 use App\Support\SafeUrl;
 use App\Support\TrelloBoardRef;
@@ -442,6 +443,8 @@ class TrelloClient
             'checklists' => $checklists['lists'],
             'comments' => $comments,
             'comment_count' => max(count($comments), (int) ($card['badges']['comments'] ?? 0)),
+            'created_at' => CardCreatedAt::fromTrelloId($id)?->toIso8601String()
+                ?? (is_string($card['dateLastActivity'] ?? null) ? $card['dateLastActivity'] : null),
             'last_activity' => is_string($card['dateLastActivity'] ?? null) ? $card['dateLastActivity'] : null,
             'checklist_done' => $checklistDone,
             'checklist_total' => $checklistTotal,
