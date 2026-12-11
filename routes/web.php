@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\BoardController;
 use App\Http\Controllers\CardCommentController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\LoginController;
@@ -25,7 +24,6 @@ Route::middleware(['throttle:desk', 'auth.desk'])->group(function () {
         ->where('card', '[A-Za-z0-9_-]{1,64}')
         ->middleware('throttle:comments')
         ->name('cards.comments.store');
-    Route::post('/boards', [BoardController::class, 'store'])->name('boards.store');
     Route::post('/syncs', [SyncController::class, 'store'])
         ->middleware('throttle:sync')
         ->name('syncs.store');

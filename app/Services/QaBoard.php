@@ -59,6 +59,10 @@ class QaBoard
             return null;
         }
 
+        if (! $this->snapshotContainsCard($id)) {
+            return null;
+        }
+
         $record = Cache::remember(
             $this->cardKey($id),
             $this->ttl(),
@@ -151,6 +155,25 @@ class QaBoard
             'board_lists' => [],
             'cards' => [],
         ];
+    }
+
+    private function snapshotContainsCard(string $id): bool
+    {
+        $needle = strtolower($id);
+
+        foreach ($this->snapshot()['cards'] as $card) {
+            if (! is_array($card)) {
+                continue;
+            }
+
+            $cardId = strtolower((string) ($card['id'] ?? ''));
+
+            if ($cardId !== '' && hash_equals($cardId, $needle)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function snapshotKey(): string

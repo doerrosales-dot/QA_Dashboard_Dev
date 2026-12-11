@@ -7,12 +7,12 @@ return [
     | Desk password
     |--------------------------------------------------------------------------
     |
-    | Required shared password for the QA desk login page. Accepts a plain
-    | string or a bcrypt hash ($2y$...). The desk stays locked until this
-    | value is set in the environment.
+    | Required shared password for the login page. Read from ADMIN_PASSWORD.
+    | Plain text or a bcrypt hash ($2y$...) are accepted. The desk refuses
+    | every board route until this value is set and the visitor signs in.
     |
     */
 
-    'password' => env('DESK_PASSWORD'),
+    'password' => env('ADMIN_PASSWORD'),
 
 ];

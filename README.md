@@ -17,7 +17,7 @@ php artisan key:generate
 php artisan serve --host=127.0.0.1 --port=8471
 ```
 
-Open `http://127.0.0.1:8471`. The desk starts at `/login` and stays locked until `DESK_PASSWORD` is set in `.env`.
+Open `http://127.0.0.1:8471`. The desk starts at `/login` and stays locked until `ADMIN_PASSWORD` is set in `.env`.
 
 ## Connect Trello
 
@@ -35,7 +35,7 @@ TRELLO_TOKEN=
 
 4. Restart the server. The desk reads the [DevdenPH Scrum Board](https://trello.com/b/5oj0clmi/devdenph-scrum-board).
 
-That board is the only one loaded. The desk lists its open cards whose labels are bug or bugfix, and opens a card only when it belongs to the same board. `TRELLO_BOARD_ID` is `5oj0clmi`, the code in that board link. Pasting another board link switches the desk.
+That board is the only one loaded. The desk lists its open cards whose labels are bug or bugfix, and opens a card only when it already appears on that board. `TRELLO_BOARD_ID` is `5oj0clmi`, the code in that board link.
 
 A label matches when its name, ignoring case, spaces, hyphens, and underscores, is `bug`, `bugs`, `bugfix`, or `bugfixes`. `bug fix` and `bug-fix` count as bugfix.
 
@@ -43,4 +43,4 @@ The key and token stay on the server. Card descriptions are rendered as Markdown
 
 ## Publish hosting
 
-`vercel.json` points the host at Laravel’s `public` folder (not Vite’s default `dist`), serves `/build` assets, and routes other requests through `api/index.php`. Set `APP_KEY`, `TRELLO_API_KEY`, `TRELLO_TOKEN`, and `DESK_PASSWORD` as app secrets before relying on the live board.
+`vercel.json` points the host at Laravel’s `public` folder (not Vite’s default `dist`), serves `/build` assets, and routes other requests through `api/index.php`. Set `APP_KEY`, `TRELLO_API_KEY`, `TRELLO_TOKEN`, and `ADMIN_PASSWORD` as app secrets before relying on the live board.

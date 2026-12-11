@@ -106,7 +106,7 @@ class CardIndexTest extends TestCase
         $response->assertDontSee('Map pin lands on the previous job');
     }
 
-    public function test_live_desk_asks_for_one_board_instead_of_searching(): void
+    public function test_live_desk_asks_for_a_configured_board_instead_of_searching(): void
     {
         $this->connectTrello(null);
         Http::preventStrayRequests();
@@ -114,15 +114,16 @@ class CardIndexTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('Open a board')
+            ->assertSee('Board not configured')
+            ->assertSee('TRELLO_BOARD_ID')
             ->assertDontSee('Map pin lands on the previous job');
 
         Http::assertNothingSent();
     }
 
-    public function test_board_link_loads_bug_cards_from_that_board_only(): void
+    public function test_configured_board_loads_bug_cards_from_that_board_only(): void
     {
-        $this->connectTrello(null);
+        $this->connectTrello('Zm9vQmFy');
         Http::preventStrayRequests();
         Http::fake([
             'api.trello.com/1/boards/Zm9vQmFy*' => Http::response($this->trelloBoard([
@@ -134,10 +135,6 @@ class CardIndexTest extends TestCase
                 ]),
             ])),
         ]);
-
-        $this->withHeader('Sec-Fetch-Site', 'same-origin')
-            ->post('/boards', ['board' => 'https://trello.com/b/Zm9vQmFy/release'])
-            ->assertRedirect(route('cards.index', absolute: false));
 
         $this->get('/')
             ->assertOk()
@@ -152,9 +149,9 @@ class CardIndexTest extends TestCase
         });
     }
 
-    public function test_devden_scrum_board_link_loads_only_bug_cards(): void
+    public function test_devden_scrum_board_id_loads_only_bug_cards(): void
     {
-        $this->connectTrello(null);
+        $this->connectTrello('5oj0clmi');
         Http::preventStrayRequests();
         Http::fake([
             'api.trello.com/1/boards/5oj0clmi*' => Http::response($this->trelloBoard([
@@ -165,14 +162,10 @@ class CardIndexTest extends TestCase
                     ['name' => 'Idea', 'color' => 'blue'],
                 ]),
                 $this->trelloCard('dddddddddddddddddddddddd', 'Compress site photos before upload', [
-                    ['name' => 'Bugfix', 'color' => 'green'],
+                    ['name' => 'Bug fix', 'color' => 'green'],
                 ]),
             ])),
         ]);
-
-        $this->withHeader('Sec-Fetch-Site', 'same-origin')
-            ->post('/boards', ['board' => 'https://trello.com/b/5oj0clmi/devdenph-scrum-board'])
-            ->assertRedirect(route('cards.index', absolute: false));
 
         $this->get('/')
             ->assertOk()
@@ -186,19 +179,11 @@ class CardIndexTest extends TestCase
         });
     }
 
-    public function test_board_link_must_be_a_trello_board(): void
+    public function test_board_switch_route_is_removed(): void
     {
         $this->withHeader('Sec-Fetch-Site', 'same-origin')
-            ->post('/boards', ['board' => 'https://example.com/b/Zm9vQmFy/release'])
-            ->assertRedirect(route('cards.index', absolute: false))
-            ->assertSessionHasErrors('board');
-    }
-
-    public function test_cross_site_board_change_is_forbidden(): void
-    {
-        $this->withHeader('Sec-Fetch-Site', 'cross-site')
             ->post('/boards', ['board' => 'https://trello.com/b/Zm9vQmFy/release'])
-            ->assertForbidden();
+            ->assertNotFound();
     }
 
     public function test_sync_loads_a_fresh_copy_from_trello(): void

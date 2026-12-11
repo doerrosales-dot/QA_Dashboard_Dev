@@ -19,11 +19,8 @@
 
         @if ($snapshot['needs_board'] ?? false)
             <section class="border border-line bg-panel px-4 py-4 sm:px-5">
-                <h2 class="font-serif text-2xl">Open a board</h2>
-                <p class="mt-2 max-w-xl text-sm leading-6 text-muted">Paste the link of the Trello board this desk should read. Only open cards labeled bug or bugfix on that board are listed.</p>
-                <div class="mt-4 max-w-xl">
-                    @include('cards.partials.board')
-                </div>
+                <h2 class="font-serif text-2xl">Board not configured</h2>
+                <p class="mt-2 max-w-xl text-sm leading-6 text-muted">Set <code class="text-ink">TRELLO_BOARD_ID</code> to the pinned DevdenPH Scrum Board id (<code class="text-ink">5oj0clmi</code>). Only that board is loaded.</p>
             </section>
         @else
         <dl class="grid grid-cols-2 gap-px overflow-hidden border border-line bg-line sm:grid-cols-4">

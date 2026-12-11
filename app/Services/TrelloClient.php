@@ -41,7 +41,7 @@ class TrelloClient
         $boardId = $this->boardId();
 
         if ($boardId === null) {
-            throw new TrelloException('Paste a Trello board link before loading cards.');
+            throw new TrelloException('Set TRELLO_BOARD_ID before loading cards.');
         }
 
         $payload = $this->request('boards/'.$boardId, [
@@ -650,19 +650,17 @@ class TrelloClient
 
     public function boardId(): ?string
     {
-        foreach ([session('trello.board_id'), config('services.trello.board_id')] as $boardId) {
-            if (! is_string($boardId) || $boardId === '') {
-                continue;
-            }
+        $boardId = config('services.trello.board_id');
 
-            if (! TrelloBoardRef::isId($boardId)) {
-                throw new TrelloException('That board link is not a Trello board.');
-            }
-
-            return $boardId;
+        if (! is_string($boardId) || $boardId === '') {
+            return null;
         }
 
-        return null;
+        if (! TrelloBoardRef::isId($boardId)) {
+            throw new TrelloException('That board link is not a Trello board.');
+        }
+
+        return $boardId;
     }
 
     private function canonicalBoardId(): ?string

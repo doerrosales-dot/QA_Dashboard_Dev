@@ -18,7 +18,13 @@ class CardCommentStoreTest extends TestCase
 
         $posted = false;
 
-        Http::fake(function (Request $request) use (&$posted) {
+        $deskCard = $this->trelloCard(
+            'bbbbbbbbbbbbbbbbbbbbbbbb',
+            'Button overlaps the total',
+            [['name' => 'Bug', 'color' => 'red']],
+        );
+
+        Http::fake(function (Request $request) use (&$posted, $deskCard) {
             $path = (string) parse_url($request->url(), PHP_URL_PATH);
 
             if (str_ends_with($path, '/actions/comments')) {
@@ -43,6 +49,10 @@ class CardCommentStoreTest extends TestCase
                 ]);
             }
 
+            if (preg_match('#/boards/[A-Za-z0-9_-]+$#', $path) === 1) {
+                return Http::response($this->trelloBoard([$deskCard]));
+            }
+
             if (preg_match('#/cards/[a-f0-9]{24}$#', $path) === 1) {
                 $actions = $posted
                     ? [[
@@ -53,12 +63,7 @@ class CardCommentStoreTest extends TestCase
                     ]]
                     : [];
 
-                return Http::response($this->trelloCard(
-                    'bbbbbbbbbbbbbbbbbbbbbbbb',
-                    'Button overlaps the total',
-                    [['name' => 'Bug', 'color' => 'red']],
-                    ['actions' => $actions],
-                ));
+                return Http::response(array_merge($deskCard, ['actions' => $actions]));
             }
 
             return Http::response(['message' => 'unexpected '.$path], 500);

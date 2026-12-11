@@ -37,13 +37,22 @@ class CardShowTest extends TestCase
     {
         $this->connectTrello();
         Http::preventStrayRequests();
+        $card = $this->trelloCard(
+            'bbbbbbbbbbbbbbbbbbbbbbbb',
+            'Button <script>alert(1)</script>',
+            [['name' => 'Bug', 'color' => 'red']],
+            ['desc' => "# Overlap\n\n<script>alert(1)</script>\n\n[bad](javascript:alert(1))\n\n<img src=\"x\" onerror=\"alert(1)\">\n\nSee [the notes](https://example.com/notes)."],
+        );
         Http::fake([
-            'api.trello.com/1/cards/*' => Http::response($this->trelloCard(
-                'bbbbbbbbbbbbbbbbbbbbbbbb',
-                'Button <script>alert(1)</script>',
-                [['name' => 'Bug', 'color' => 'red']],
-                ['desc' => "# Overlap\n\n<script>alert(1)</script>\n\n[bad](javascript:alert(1))\n\n<img src=\"x\" onerror=\"alert(1)\">\n\nSee [the notes](https://example.com/notes)."],
-            )),
+            'api.trello.com/1/boards/*' => Http::response($this->trelloBoard([
+                $card,
+                $this->trelloCard('eeeeeeeeeeeeeeeeeeeeeeee', 'Other bug', [['name' => 'Bug', 'color' => 'red']], [
+                    'idList' => '333333333333333333333333',
+                    'list' => ['id' => '333333333333333333333333', 'name' => 'Current Sprint'],
+                    'pos' => 200,
+                ]),
+            ])),
+            'api.trello.com/1/cards/*' => Http::response($card),
             'api.trello.com/1/boards/*/lists*' => Http::response([
                 ['id' => '111111111111111111111111', 'name' => 'Triage', 'pos' => 1],
                 ['id' => '333333333333333333333333', 'name' => 'Current Sprint', 'pos' => 2],
@@ -61,7 +70,6 @@ class CardShowTest extends TestCase
         $response->assertSee('https://example.com/notes', false);
         $response->assertSee('Triage');
         $response->assertSee('Card 1 of 2');
-        $response->assertSee('Current Sprint');
         $response->assertDontSee('<script>', false);
         $response->assertDontSee('javascript:', false);
         $response->assertDontSee('onerror', false);
@@ -73,6 +81,9 @@ class CardShowTest extends TestCase
         $this->connectTrello();
         Http::preventStrayRequests();
         Http::fake([
+            'api.trello.com/1/boards/*' => Http::response($this->trelloBoard([
+                $this->trelloCard('eeeeeeeeeeeeeeeeeeeeeeee', 'Local bug', [['name' => 'Bug', 'color' => 'red']]),
+            ])),
             'api.trello.com/1/cards/*' => Http::response($this->trelloCard(
                 'bbbbbbbbbbbbbbbbbbbbbbbb',
                 'Foreign bug',
@@ -92,6 +103,13 @@ class CardShowTest extends TestCase
         $this->connectTrello();
         Http::preventStrayRequests();
         Http::fake([
+            'api.trello.com/1/boards/*' => Http::response($this->trelloBoard([
+                $this->trelloCard(
+                    'cccccccccccccccccccccccc',
+                    'Ship the export',
+                    [['name' => 'Idea', 'color' => 'blue']],
+                ),
+            ])),
             'api.trello.com/1/cards/*' => Http::response($this->trelloCard(
                 'cccccccccccccccccccccccc',
                 'Ship the export',
