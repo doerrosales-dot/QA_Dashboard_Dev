@@ -39,7 +39,7 @@ That board is the only one loaded. The desk lists its open cards whose labels ar
 
 A label matches when its name, ignoring case, spaces, hyphens, and underscores, is `bug`, `bugs`, `bugfix`, or `bugfixes`. `bug fix` and `bug-fix` count as bugfix.
 
-The key and token stay on the server. Card descriptions are rendered as Markdown with raw HTML removed.
+The key and token stay on the server. Card descriptions are rendered as Markdown with raw HTML removed. Posting a comment needs a token with write access to the board.
 
 ## Publish hosting
 

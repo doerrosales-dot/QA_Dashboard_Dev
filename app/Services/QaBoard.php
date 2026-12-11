@@ -76,6 +76,16 @@ class QaBoard
         return $record;
     }
 
+    public function addComment(string $id, string $text): void
+    {
+        if (! $this->trello->configured()) {
+            throw new TrelloException('Add a Trello API key and token before posting a comment.');
+        }
+
+        $this->trello->addComment($id, $text);
+        $this->forget();
+    }
+
     public function forget(): void
     {
         $key = 'trello-cards:generation:'.$this->credentialHash();

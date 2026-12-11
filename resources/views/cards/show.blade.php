@@ -69,9 +69,24 @@
                         </section>
                     @endif
 
-                    @if ($card['comments'] !== [])
-                        <section class="flex flex-col gap-3">
-                            <h2 class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Comments</h2>
+                    <section class="flex flex-col gap-3">
+                        <h2 class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Comments</h2>
+
+                        @if ($source === 'trello')
+                            <form method="POST" action="{{ route('cards.comments.store', ['card' => $card['id']], false) }}" class="flex flex-col gap-3 border border-line bg-panel px-4 py-3">
+                                @csrf
+                                <label for="card-comment" class="text-sm font-medium">Add a comment</label>
+                                <textarea id="card-comment" name="comment" rows="4" maxlength="16000" required placeholder="Write a note for this card" class="w-full border border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{{ old('comment') }}</textarea>
+                                @error('comment')
+                                    <p class="text-sm text-warn" role="alert">{{ $message }}</p>
+                                @enderror
+                                <button type="submit" class="self-start bg-ink px-3 py-2 text-sm font-medium text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Post comment</button>
+                            </form>
+                        @else
+                            <p class="text-sm text-muted">Connect Trello to post comments on live cards.</p>
+                        @endif
+
+                        @if ($card['comments'] !== [])
                             <ul class="border-t border-line">
                                 @foreach ($card['comments'] as $comment)
                                     <li class="flex flex-col gap-1 border-b border-line py-3">
@@ -83,8 +98,10 @@
                                     </li>
                                 @endforeach
                             </ul>
-                        </section>
-                    @endif
+                        @elseif ($source === 'trello')
+                            <p class="text-sm text-muted">No comments yet.</p>
+                        @endif
+                    </section>
                 </div>
 
                 <aside class="flex flex-col gap-4 border border-line bg-panel p-4 lg:sticky lg:top-4">

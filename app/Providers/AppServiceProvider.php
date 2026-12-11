@@ -42,5 +42,20 @@ class AppServiceProvider extends ServiceProvider
                     ]);
             });
         });
+
+        RateLimiter::for('comments', function (Request $request) {
+            return Limit::perMinute(20)->by((string) $request->ip())->response(function (Request $request) {
+                $card = $request->route('card');
+                $target = is_string($card) && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $card) === 1
+                    ? route('cards.show', ['card' => $card], false)
+                    : route('cards.index', absolute: false);
+
+                return redirect()
+                    ->to($target)
+                    ->withErrors([
+                        'comment' => 'Comments were posted too quickly. Wait a minute and try again.',
+                    ]);
+            });
+        });
     }
 }

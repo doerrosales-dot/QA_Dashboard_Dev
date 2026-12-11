@@ -68,6 +68,47 @@ class TrelloClient
         return $snapshot;
     }
 
+    public function addComment(string $id, string $text): void
+    {
+        if (! $this->configured()) {
+            throw new TrelloException('Add a Trello API key and token before posting a comment.');
+        }
+
+        if (preg_match('/^[a-f0-9]{8,24}$/i', $id) !== 1) {
+            throw new TrelloException('Comments can only be posted on live Trello cards.');
+        }
+
+        $card = $this->fetchCard($id);
+
+        if ($card === null) {
+            throw new TrelloException('That card is not on this desk.');
+        }
+
+        $query = [
+            'key' => $this->credential('key'),
+            'token' => $this->credential('token'),
+            'text' => $text,
+        ];
+
+        try {
+            $response = Http::baseUrl('https://api.trello.com/1')
+                ->connectTimeout(3)
+                ->timeout(8)
+                ->withOptions(['allow_redirects' => false])
+                ->acceptJson()
+                ->asForm()
+                ->post('cards/'.$id.'/actions/comments', $query);
+        } catch (ConnectionException|RequestException) {
+            throw new TrelloException('Trello did not accept the comment. Try again in a moment.');
+        }
+
+        if ($response->status() === 401 || $response->status() === 403) {
+            throw new TrelloException('Trello rejected this token for comments. The token needs write access to the board.');
+        }
+
+        $this->decode($response);
+    }
+
     /**
      * @return array<string, mixed>|null
      */
