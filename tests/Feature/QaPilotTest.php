@@ -1,0 +1,182 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\QaDefect;
+use App\Models\QaPilotMilestone;
+use App\Models\QaSignOff;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class QaPilotTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_qa_pilot_dashboard_seeds_and_renders_all_modules(): void
+    {
+        $this->get('/qa-pilot')
+            ->assertOk()
+            ->assertSee('Quality Assurance (QA) System &amp; Pilot Plan - PlumbersStock.com', false)
+            ->assertSee('CONDITIONAL')
+            ->assertSee('7 Core Functional Suites (Live)')
+            ->assertSee('Manual Browser Verification Required');
+
+        $this->get('/qa-pilot?tab=runner')
+            ->assertOk()
+            ->assertSee('Test Runner')
+            ->assertSee('pnpm run test:deploy');
+
+        $this->get('/qa-pilot?tab=defects')
+            ->assertOk()
+            ->assertSee('LIVE-CO002 / NL012')
+            ->assertSee('NL146b / NL146')
+            ->assertSee('Copy Trello Summary');
+
+        $this->get('/qa-pilot?tab=compare')
+            ->assertOk()
+            ->assertSee('Run Comparison &amp; Regression Diff', false)
+            ->assertSee('Pass Rate Delta');
+
+        $this->get('/qa-pilot?tab=artifacts')
+            ->assertOk()
+            ->assertSee('Artifact, Screenshot &amp; Trace Viewer', false)
+            ->assertSee('post-deployment-report-latest.pdf');
+
+        $this->get('/qa-pilot?tab=alerts')
+            ->assertOk()
+            ->assertSee('Alerting &amp; Webhook Rules', false)
+            ->assertSee('Send Test Alert');
+
+        $this->get('/qa-pilot?tab=signoff')
+            ->assertOk()
+            ->assertSee('Manual Release Sign-Off Checklist')
+            ->assertSee('Immutable Audit Trail')
+            ->assertSee('v2026.12.11-pslite');
+
+        $this->get('/qa-pilot?tab=pilot')
+            ->assertOk()
+            ->assertSee('4-Week QA Pilot Tracker')
+            ->assertSee('Week 1');
+
+        $this->get('/qa-pilot?tab=guide')
+            ->assertOk()
+            ->assertSee('5-Layer QA Pipeline');
+
+        $this->get('/qa-pilot?tab=diagnostics')
+            ->assertRedirect(route('diagnostics.index', absolute: false));
+
+        $this->get('/error-diagnostics')
+            ->assertOk()
+            ->assertSee('Error Diagnostics, Possible Causes')
+            ->assertSee('Steps to Replicate')
+            ->assertSee('Possible Cause')
+            ->assertSee('Recommended Fix / Approach')
+            ->assertSee('BR-NAV-012')
+            ->assertSee('live-co002-checkout-404.svg');
+    }
+
+    public function test_logging_a_critical_defect_flips_release_gate_to_no_go(): void
+    {
+        $this->get('/qa-pilot')->assertOk()->assertSee('CONDITIONAL');
+
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('qa-pilot.defects.store', absolute: false), [
+                'code' => 'LIVE-P0-01',
+                'title' => 'Checkout submit returns HTTP 500',
+                'suite' => 'Checkout',
+                'environment' => 'live',
+                'url' => 'https://www.plumbersstock.com/checkout-v2',
+                'http_status' => 500,
+                'expected' => 'Order confirmed',
+                'actual' => 'HTTP 500 server error',
+                'severity' => 'Critical',
+                'ownership' => 'Backend / API',
+            ])
+            ->assertRedirect(route('qa-pilot.index', ['tab' => 'defects'], false));
+
+        $this->get('/qa-pilot')->assertOk()->assertSee('NO-GO');
+    }
+
+    public function test_user_can_update_defect_triage_and_toggle_milestone_and_record_signoff(): void
+    {
+        $this->get('/qa-pilot')->assertOk();
+
+        $defect = QaDefect::query()->firstOrFail();
+
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->patch(route('qa-pilot.defects.update', ['defect' => $defect], false), [
+                'severity' => 'Minor',
+                'ownership' => 'Backend / API',
+                'status' => 'Verified Closed',
+                'root_cause' => 'Redirect added in Nginx.',
+            ])
+            ->assertRedirect(route('qa-pilot.index', ['tab' => 'defects'], false));
+
+        $this->assertSame('Verified Closed', $defect->fresh()->status);
+
+        $milestone = QaPilotMilestone::query()->where('completed', false)->firstOrFail();
+
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->patch(route('qa-pilot.milestones.toggle', ['milestone' => $milestone], false))
+            ->assertRedirect(route('qa-pilot.index', ['tab' => 'pilot'], false));
+
+        $this->assertTrue($milestone->fresh()->completed);
+
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('qa-pilot.sign-offs.store', absolute: false), [
+                'release_tag' => 'v2026.12.12-pslite',
+                'environment' => 'live',
+                'reviewer_name' => 'Ops Reviewer',
+                'decision' => 'GO',
+                'express_wallets' => '1',
+                'standard_checkout' => '1',
+                'freight_liftgate' => '1',
+                'cloudflare_browser' => '1',
+                'notes' => 'All live checks green.',
+            ])
+            ->assertRedirect(route('qa-pilot.index', ['tab' => 'signoff'], false));
+
+        $this->assertDatabaseHas('qa_sign_offs', [
+            'release_tag' => 'v2026.12.12-pslite',
+            'decision' => 'GO',
+        ]);
+        $this->assertGreaterThanOrEqual(2, QaSignOff::query()->count());
+    }
+
+    public function test_pdf_and_markdown_reports_download_cleanly(): void
+    {
+        $postDeploy = $this->get(route('qa-pilot.reports.post-deployment', absolute: false));
+        $postDeploy->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-1.4', $postDeploy->getContent());
+
+        $failedPdf = $this->get(route('qa-pilot.reports.failed-tests', absolute: false));
+        $failedPdf->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-1.4', $failedPdf->getContent());
+
+        $markdown = $this->get(route('qa-pilot.reports.markdown', absolute: false));
+        $markdown->assertOk()->assertSee('# Deploy Check Summary');
+    }
+
+    public function test_defect_exposes_a_copy_ready_trello_card_report_without_creating_cards(): void
+    {
+        $this->get('/qa-pilot')->assertOk();
+
+        $defect = QaDefect::query()->where('code', 'LIVE-SRCH08')->firstOrFail();
+
+        $report = $defect->trelloCardReport();
+
+        $this->assertStringStartsWith('**[Minor] LIVE-SRCH08 — ', $report);
+        $this->assertStringContainsString('### Steps to replicate', $report);
+        $this->assertStringContainsString('### Expected', $report);
+        $this->assertStringContainsString('### Actual', $report);
+        $this->assertStringContainsString('### Possible cause', $report);
+        $this->assertStringContainsString('### Recommended fix', $report);
+
+        $this->get('/qa-pilot?tab=defects')
+            ->assertOk()
+            ->assertSee('View Trello Card Report')
+            ->assertDontSee('Push to Trello');
+
+        $this->post('/qa-pilot/defects/'.$defect->id.'/push-trello')->assertNotFound();
+    }
+}

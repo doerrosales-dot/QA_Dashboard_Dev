@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Bug Ledger'),
+    'name' => env('APP_NAME', 'QA Dashboard'),
 
     /*
     |--------------------------------------------------------------------------

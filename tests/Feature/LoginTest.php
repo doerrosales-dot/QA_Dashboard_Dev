@@ -21,7 +21,7 @@ class LoginTest extends TestCase
 
         $this->get(route('login', absolute: false))
             ->assertOk()
-            ->assertSee('Bug Ledger', false)
+            ->assertSee('QA Dashboard', false)
             ->assertSee('images/bug-ledger-logo.jpg', false)
             ->assertSee('Enter the desk', false)
             ->assertSee('Use the shared desk password', false);

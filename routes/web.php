@@ -2,7 +2,11 @@
 
 use App\Http\Controllers\CardCommentController;
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\ErrorDiagnosticsController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\QaPilotController;
+use App\Http\Controllers\SavedTriageController;
 use App\Http\Controllers\SyncController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,4 +31,32 @@ Route::middleware(['throttle:desk', 'auth.desk'])->group(function () {
     Route::post('/syncs', [SyncController::class, 'store'])
         ->middleware('throttle:sync')
         ->name('syncs.store');
+
+    Route::get('/documents', [DocumentController::class, 'index'])->name('documents.index');
+    Route::post('/documents', [DocumentController::class, 'store'])->name('documents.store');
+    Route::get('/documents/{document}/file', [DocumentController::class, 'file'])->name('documents.file');
+    Route::get('/documents/{document}/download', [DocumentController::class, 'download'])->name('documents.download');
+    Route::delete('/documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');
+
+    Route::get('/qa-pilot', [QaPilotController::class, 'index'])->name('qa-pilot.index');
+    Route::get('/qa-pilot/runs/stream', [QaPilotController::class, 'streamRun'])->name('qa-pilot.runs.stream');
+    Route::post('/qa-pilot/defects', [QaPilotController::class, 'storeDefect'])->name('qa-pilot.defects.store');
+    Route::patch('/qa-pilot/defects/{defect}', [QaPilotController::class, 'updateDefect'])->name('qa-pilot.defects.update');
+    Route::post('/qa-pilot/defects/{defect}/screenshot', [QaPilotController::class, 'uploadDefectScreenshot'])->name('qa-pilot.defects.screenshot.store');
+    Route::get('/qa-pilot/defects/{defect}/screenshot', [QaPilotController::class, 'defectScreenshot'])->name('qa-pilot.defects.screenshot');
+    Route::post('/qa-pilot/sign-offs', [QaPilotController::class, 'storeSignOff'])->name('qa-pilot.sign-offs.store');
+    Route::patch('/qa-pilot/milestones/{milestone}', [QaPilotController::class, 'toggleMilestone'])->name('qa-pilot.milestones.toggle');
+    Route::post('/qa-pilot/schedules', [QaPilotController::class, 'storeSchedule'])->name('qa-pilot.schedules.store');
+    Route::patch('/qa-pilot/schedules/{schedule}/toggle', [QaPilotController::class, 'toggleSchedule'])->name('qa-pilot.schedules.toggle');
+    Route::delete('/qa-pilot/schedules/{schedule}', [QaPilotController::class, 'destroySchedule'])->name('qa-pilot.schedules.destroy');
+    Route::post('/qa-pilot/webhooks', [QaPilotController::class, 'storeWebhook'])->name('qa-pilot.webhooks.store');
+    Route::patch('/qa-pilot/webhooks/{webhook}/toggle', [QaPilotController::class, 'toggleWebhook'])->name('qa-pilot.webhooks.toggle');
+    Route::post('/qa-pilot/webhooks/{webhook}/test', [QaPilotController::class, 'testWebhook'])->name('qa-pilot.webhooks.test');
+    Route::delete('/qa-pilot/webhooks/{webhook}', [QaPilotController::class, 'destroyWebhook'])->name('qa-pilot.webhooks.destroy');
+    Route::get('/qa-pilot/reports/post-deployment', [QaPilotController::class, 'postDeploymentPdf'])->name('qa-pilot.reports.post-deployment');
+    Route::get('/qa-pilot/reports/failed-tests', [QaPilotController::class, 'failedTestsPdf'])->name('qa-pilot.reports.failed-tests');
+    Route::get('/qa-pilot/reports/deploy-check.md', [QaPilotController::class, 'deployCheckMarkdown'])->name('qa-pilot.reports.markdown');
+
+    Route::get('/error-diagnostics', [ErrorDiagnosticsController::class, 'index'])->name('diagnostics.index');
+    Route::get('/saved-triages', [SavedTriageController::class, 'index'])->name('triages.index');
 });

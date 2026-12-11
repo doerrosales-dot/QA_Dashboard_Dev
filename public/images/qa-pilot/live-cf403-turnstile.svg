@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460" width="800" height="460">
+  <rect width="800" height="460" fill="#181614" />
+  <rect x="20" y="20" width="760" height="420" rx="6" fill="#fbf8f3" stroke="#cbbfae" stroke-width="2" />
+  <rect x="20" y="20" width="760" height="42" rx="6" fill="#efeae1" />
+  <circle cx="44" cy="41" r="6" fill="#c2410c" />
+  <circle cx="64" cy="41" r="6" fill="#d97706" />
+  <circle cx="84" cy="41" r="6" fill="#15803d" />
+  <rect x="110" y="30" width="500" height="22" rx="4" fill="#ffffff" stroke="#d6cec2" />
+  <text x="122" y="45" font-family="monospace" font-size="12" fill="#221e1a">https://www.plumbersstock.com/checkout-v2</text>
+  <rect x="625" y="30" width="138" height="22" rx="4" fill="#fef3c7" stroke="#d97706" />
+  <text x="636" y="45" font-family="monospace" font-size="11" font-weight="bold" fill="#92400e">CF-MITIGATED 403</text>
+  <!-- Turnstile box -->
+  <rect x="160" y="110" width="480" height="210" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="3" stroke-dasharray="8 5" />
+  <text x="400" y="154" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="bold" fill="#1f2937">www.plumbersstock.com</text>
+  <text x="400" y="182" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#4b5563">Checking if the site connection is secure...</text>
+  <rect x="240" y="206" width="320" height="58" rx="6" fill="#f9fafb" stroke="#d1d5db" />
+  <rect x="260" y="222" width="26" height="26" rx="4" fill="#ffffff" stroke="#6b7280" stroke-width="2" />
+  <text x="300" y="240" font-family="sans-serif" font-size="14" fill="#111827">Verify you are human</text>
+  <text x="478" y="240" font-family="sans-serif" font-size="11" font-weight="bold" fill="#d97706">Cloudflare</text>
+  <text x="400" y="295" text-anchor="middle" font-family="monospace" font-size="11" fill="#92400e">Response Header: cf-mitigated: challenge</text>
+  <!-- Annotation callout -->
+  <rect x="80" y="348" width="640" height="62" rx="4" fill="#221e1a" />
+  <text x="100" y="373" font-family="monospace" font-size="12" font-weight="bold" fill="#f3b89a">EDGE MITIGATION: Not a site crash (LIVE-CF403)</text>
+  <text x="100" y="394" font-family="sans-serif" font-size="12" fill="#e5dfd5">Automated headless probe hit Turnstile. Verify manually in a standard browser session.</text>
+</svg>

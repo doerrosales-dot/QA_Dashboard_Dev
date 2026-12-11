@@ -12,7 +12,7 @@
                 <div class="login-logo overflow-hidden rounded-[1.35rem] bg-[#d8cec0] p-2 shadow-[0_18px_40px_rgba(34,30,26,0.18)] ring-1 ring-[#221e1a]/15 sm:p-2.5">
                     <img
                         src="{{ asset('images/bug-ledger-logo.jpg') }}"
-                        alt="Bug Ledger logo"
+                        alt="QA Dashboard logo"
                         width="320"
                         height="320"
                         class="h-24 w-24 rounded-[1rem] object-cover sm:h-32 sm:w-32"
@@ -20,10 +20,9 @@
                 </div>
 
                 <div>
-                    <p class="text-xs font-medium uppercase tracking-[0.2em] text-[#5c554d]">QA desk</p>
-                    <h1 class="mt-3 font-serif text-5xl leading-none tracking-tight text-[#221e1a] sm:text-6xl">Bug Ledger</h1>
+                    <h1 class="font-serif text-5xl leading-none tracking-tight text-[#221e1a] sm:text-6xl">QA Dashboard</h1>
                     <p class="mt-4 max-w-sm text-base leading-7 text-[#4f4942]">
-                        Sign in to review open bug and bugfix cards on the pinned Trello board.
+                        Access the QA Dashboard to review active bugs and bugfix cards.
                     </p>
                 </div>
             </section>
@@ -65,7 +64,7 @@
                         @disabled(! $deskConfigured)
                         class="inline-flex items-center justify-center bg-[#221e1a] px-4 py-2.5 text-sm font-medium text-[#fbf8f3] transition hover:bg-[#221e1a]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#221e1a] disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        Open Bug Ledger
+                        Open QA Dashboard
                     </button>
                 </form>
             </section>

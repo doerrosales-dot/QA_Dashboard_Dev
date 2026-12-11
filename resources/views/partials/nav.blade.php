@@ -1,0 +1,39 @@
+<nav class="border-t border-line bg-panel/60" aria-label="Primary navigation">
+    <div class="mx-auto flex max-w-6xl items-center gap-6 px-4 sm:px-6">
+        <a
+            href="{{ route('cards.index', absolute: false) }}"
+            @if (request()->routeIs('cards.*')) aria-current="page" @endif
+            class="-mb-px border-b-2 py-3 text-sm font-medium transition {{ request()->routeIs('cards.*') ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink' }}"
+        >
+            Bug List
+        </a>
+        <a
+            href="{{ route('documents.index', absolute: false) }}"
+            @if (request()->routeIs('documents.*')) aria-current="page" @endif
+            class="-mb-px border-b-2 py-3 text-sm font-medium transition {{ request()->routeIs('documents.*') ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink' }}"
+        >
+            Documents
+        </a>
+        <a
+            href="{{ route('qa-pilot.index', absolute: false) }}"
+            @if (request()->routeIs('qa-pilot.*')) aria-current="page" @endif
+            class="-mb-px border-b-2 py-3 text-sm font-medium transition {{ request()->routeIs('qa-pilot.*') ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink' }}"
+        >
+            QA System Pilot
+        </a>
+        <a
+            href="{{ route('diagnostics.index', absolute: false) }}"
+            @if (request()->routeIs('diagnostics.*')) aria-current="page" @endif
+            class="-mb-px border-b-2 py-3 text-sm font-medium transition {{ request()->routeIs('diagnostics.*') ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink' }}"
+        >
+            Error Diagnostics
+        </a>
+        <a
+            href="{{ route('triages.index', absolute: false) }}"
+            @if (request()->routeIs('triages.*')) aria-current="page" @endif
+            class="-mb-px border-b-2 py-3 text-sm font-medium transition {{ request()->routeIs('triages.*') ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink' }}"
+        >
+            Saved Triages
+        </a>
+    </div>
+</nav>

@@ -1,7 +1,7 @@
 <header class="border-b border-line">
     <div class="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-5 sm:px-6 md:flex-row md:items-end md:justify-between">
         <div class="flex max-w-xl items-start gap-4">
-            <a href="{{ route('cards.index', absolute: false) }}" class="shrink-0" aria-label="Bug Ledger home">
+            <a href="{{ route('cards.index', absolute: false) }}" class="shrink-0" aria-label="QA Dashboard home">
                 <img
                     src="{{ asset('images/bug-ledger-mark.svg') }}"
                     alt=""
@@ -12,7 +12,7 @@
             </a>
             <div>
                 <p class="text-xs font-medium uppercase tracking-[0.18em] text-muted">QA desk</p>
-                <a href="{{ route('cards.index', absolute: false) }}" class="mt-1 block font-serif text-4xl leading-none tracking-tight text-ink">Bug Ledger</a>
+                <a href="{{ route('cards.index', absolute: false) }}" class="mt-1 block font-serif text-4xl leading-none tracking-tight text-ink">QA Dashboard</a>
                 <p class="mt-3 text-sm leading-6 text-muted">
                     @if (! empty($boardName))
                         Bug and bugfix cards on {{ $boardName }}.
@@ -46,4 +46,5 @@
             </form>
         </div>
     </div>
+    @include('partials.nav')
 </header>

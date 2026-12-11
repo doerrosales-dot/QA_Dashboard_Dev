@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460" width="800" height="460">
+  <rect width="800" height="460" fill="#181614" />
+  <rect x="220" y="20" width="360" height="420" rx="18" fill="#fbf8f3" stroke="#cbbfae" stroke-width="3" />
+  <rect x="220" y="20" width="360" height="44" rx="18" fill="#efeae1" />
+  <text x="400" y="47" text-anchor="middle" font-family="monospace" font-size="11" fill="#221e1a">Mobile 375px · /search?q=nonexistent-sku-9999</text>
+  <text x="245" y="102" font-family="Georgia, serif" font-size="18" font-weight="bold" fill="#221e1a">No results for "nonexistent-sku-9999"</text>
+  <text x="245" y="126" font-family="sans-serif" font-size="12" fill="#6b635a">Try browsing popular categories:</text>
+  <!-- Suggestion chips with misaligned last chip -->
+  <rect x="245" y="146" width="145" height="34" rx="4" fill="#efeae1" stroke="#d6cec2" />
+  <text x="317" y="168" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#221e1a">Kitchen Faucets</text>
+  <rect x="402" y="146" width="145" height="34" rx="4" fill="#efeae1" stroke="#d6cec2" />
+  <text x="474" y="168" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#221e1a">Water Heaters</text>
+  <rect x="238" y="192" width="324" height="62" rx="6" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="6 4" />
+  <rect x="245" y="202" width="218" height="34" rx="4" fill="#fee2e2" stroke="#dc2626" />
+  <text x="258" y="224" font-family="sans-serif" font-size="12" fill="#991b1b">Bathroom Vanity &amp; Fixtures</text>
+  <text x="474" y="224" font-family="monospace" font-size="10" fill="#9a3412">&lt;- uneven wrap</text>
+  <!-- Annotation -->
+  <rect x="238" y="346" width="324" height="72" rx="6" fill="#221e1a" />
+  <text x="252" y="370" font-family="monospace" font-size="11" font-weight="bold" fill="#f3b89a">UI ISSUE: LIVE-SRCH08 (Minor)</text>
+  <text x="252" y="390" font-family="sans-serif" font-size="11" fill="#e5dfd5">Zero-result chips overflow grid on 375px.</text>
+  <text x="252" y="406" font-family="sans-serif" font-size="11" fill="#e5dfd5">Use grid-cols-2 + truncate/wrap.</text>
+</svg>
