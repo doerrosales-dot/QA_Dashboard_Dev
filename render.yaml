@@ -3,10 +3,8 @@ services:
     name: qa-dashboard
     runtime: docker
     plan: free
-    healthCheckPath: /login
+    healthCheckPath: /up
     envVars:
-      - key: APP_KEY
-        generateValue: true
       - key: ADMIN_PASSWORD
         sync: false
       - key: TRELLO_API_KEY
