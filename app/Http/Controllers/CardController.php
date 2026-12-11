@@ -20,7 +20,6 @@ class CardController extends Controller
             'filters' => $filters,
             'cards' => $filters->apply($snapshot['cards']),
             'stats' => $filters->stats($snapshot['cards']),
-            'boards' => $filters->options($snapshot['cards'], 'board_id', 'board_name'),
             'lists' => $filters->options($snapshot['cards'], 'list_id', 'list_name'),
         ]);
     }

@@ -3,7 +3,13 @@
         <div class="max-w-xl">
             <p class="text-xs font-medium uppercase tracking-[0.18em] text-muted">QA desk</p>
             <a href="{{ route('cards.index', absolute: false) }}" class="mt-1 block font-serif text-4xl leading-none tracking-tight text-ink">Bug Ledger</a>
-            <p class="mt-3 text-sm leading-6 text-muted">Open Trello cards labeled bug or bugfix, with the description, checklists, attachments, and comments.</p>
+            <p class="mt-3 text-sm leading-6 text-muted">
+                @if (! empty($boardName))
+                    Bug and bugfix cards on {{ $boardName }}.
+                @else
+                    Bug and bugfix cards on the DevdenPH Scrum Board.
+                @endif
+            </p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
             <p class="text-sm text-muted">

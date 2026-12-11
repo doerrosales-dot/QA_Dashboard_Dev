@@ -31,7 +31,7 @@ return [
     'trello' => [
         'key' => env('TRELLO_API_KEY'),
         'token' => env('TRELLO_TOKEN'),
-        'board_id' => env('TRELLO_BOARD_ID'),
+        'board_id' => env('TRELLO_BOARD_ID', '5oj0clmi'),
         'cache_seconds' => (int) env('TRELLO_CACHE_SECONDS', 180),
     ],
 

@@ -104,37 +104,99 @@ class CardIndexTest extends TestCase
         $response->assertDontSee('Map pin lands on the previous job');
     }
 
-    public function test_search_is_used_when_no_board_is_configured(): void
+    public function test_live_desk_asks_for_one_board_instead_of_searching(): void
+    {
+        $this->connectTrello(null);
+        Http::preventStrayRequests();
+        Http::fake();
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Open a board')
+            ->assertDontSee('Map pin lands on the previous job');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_board_link_loads_bug_cards_from_that_board_only(): void
     {
         $this->connectTrello(null);
         Http::preventStrayRequests();
         Http::fake([
-            'api.trello.com/1/search*' => function (Request $request) {
-                parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-                $label = $query['query'] ?? '';
-
-                $card = $label === 'label:bugfix'
-                    ? $this->searchedCard('dddddddddddddddddddddddd', 'Guard the empty van', 'Bugfix')
-                    : $this->searchedCard('bbbbbbbbbbbbbbbbbbbbbbbb', 'Button overlaps the total', 'Bug');
-
-                return Http::response(['cards' => [$card]]);
-            },
+            'api.trello.com/1/boards/Zm9vQmFy*' => Http::response($this->trelloBoard([
+                $this->trelloCard('bbbbbbbbbbbbbbbbbbbbbbbb', 'Button overlaps the total', [
+                    ['name' => 'Bug', 'color' => 'red'],
+                ]),
+                $this->trelloCard('cccccccccccccccccccccccc', 'Ship the export', [
+                    ['name' => 'Idea', 'color' => 'blue'],
+                ]),
+            ])),
         ]);
 
-        $response = $this->get('/');
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post('/boards', ['board' => 'https://trello.com/b/Zm9vQmFy/release'])
+            ->assertRedirect(route('cards.index', absolute: false));
 
-        $response->assertOk();
-        $response->assertSee('Button overlaps the total');
-        $response->assertSee('Guard the empty van');
-        $response->assertDontSee('super-secret-token');
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Button overlaps the total')
+            ->assertSee('Bug and bugfix cards on Release')
+            ->assertDontSee('Ship the export')
+            ->assertDontSee('super-secret-token');
 
         Http::assertSent(function (Request $request): bool {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return $request->url() !== ''
-                && parse_url($request->url(), PHP_URL_HOST) === 'api.trello.com'
-                && ($query['query'] ?? null) === 'label:bug';
+            return str_contains($request->url(), '/boards/Zm9vQmFy')
+                && ! str_contains($request->url(), '/search');
         });
+    }
+
+    public function test_devden_scrum_board_link_loads_only_bug_cards(): void
+    {
+        $this->connectTrello(null);
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.trello.com/1/boards/5oj0clmi*' => Http::response($this->trelloBoard([
+                $this->trelloCard('bbbbbbbbbbbbbbbbbbbbbbbb', 'Map pin lands on the previous job', [
+                    ['name' => 'Bug', 'color' => 'red'],
+                ]),
+                $this->trelloCard('cccccccccccccccccccccccc', 'Ship the export', [
+                    ['name' => 'Idea', 'color' => 'blue'],
+                ]),
+                $this->trelloCard('dddddddddddddddddddddddd', 'Compress site photos before upload', [
+                    ['name' => 'Bugfix', 'color' => 'green'],
+                ]),
+            ])),
+        ]);
+
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post('/boards', ['board' => 'https://trello.com/b/5oj0clmi/devdenph-scrum-board'])
+            ->assertRedirect(route('cards.index', absolute: false));
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Map pin lands on the previous job')
+            ->assertSee('Compress site photos before upload')
+            ->assertDontSee('Ship the export');
+
+        Http::assertSent(function (Request $request): bool {
+            return str_contains($request->url(), '/boards/5oj0clmi')
+                && ! str_contains($request->url(), '/search');
+        });
+    }
+
+    public function test_board_link_must_be_a_trello_board(): void
+    {
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post('/boards', ['board' => 'https://example.com/b/Zm9vQmFy/release'])
+            ->assertRedirect(route('cards.index', absolute: false))
+            ->assertSessionHasErrors('board');
+    }
+
+    public function test_cross_site_board_change_is_forbidden(): void
+    {
+        $this->withHeader('Sec-Fetch-Site', 'cross-site')
+            ->post('/boards', ['board' => 'https://trello.com/b/Zm9vQmFy/release'])
+            ->assertForbidden();
     }
 
     public function test_sync_loads_a_fresh_copy_from_trello(): void
@@ -169,21 +231,5 @@ class CardIndexTest extends TestCase
             ->assertRedirect(route('cards.index', absolute: false));
 
         $this->get('/')->assertSee('Second title')->assertDontSee('First title');
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function searchedCard(string $id, string $name, string $label): array
-    {
-        return array_merge($this->trelloCard($id, $name, [
-            ['name' => $label, 'color' => 'red'],
-        ]), [
-            'board' => ['id' => 'aaaaaaaaaaaaaaaaaaaaaaaa', 'name' => 'Release'],
-            'list' => ['id' => '111111111111111111111111', 'name' => 'Triage'],
-            'members' => [
-                ['fullName' => 'QA', 'username' => 'qa', 'avatarUrl' => null],
-            ],
-        ]);
     }
 }

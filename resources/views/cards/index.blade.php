@@ -8,15 +8,24 @@
         'error' => $snapshot['error'],
         'fetchedAt' => $snapshot['fetched_at'],
         'filters' => $filters,
+        'boardName' => $snapshot['board_name'] ?? null,
     ])
 
     <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
         @include('cards.partials.status', [
             'source' => $snapshot['source'],
             'error' => $snapshot['error'],
-            'truncated' => $snapshot['truncated'],
         ])
 
+        @if ($snapshot['needs_board'] ?? false)
+            <section class="border border-line bg-panel px-4 py-4 sm:px-5">
+                <h2 class="font-serif text-2xl">Open a board</h2>
+                <p class="mt-2 max-w-xl text-sm leading-6 text-muted">Paste the link of the Trello board this desk should read. Only open cards labeled bug or bugfix on that board are listed.</p>
+                <div class="mt-4 max-w-xl">
+                    @include('cards.partials.board')
+                </div>
+            </section>
+        @else
         <dl class="grid grid-cols-2 gap-px overflow-hidden border border-line bg-line sm:grid-cols-4">
             <div class="bg-panel px-4 py-3">
                 <dt class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Open cards</dt>
@@ -83,5 +92,6 @@
                 </ul>
             </section>
         </div>
+        @endif
     </main>
 @endsection

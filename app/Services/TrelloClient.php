@@ -6,8 +6,8 @@ use App\CardKind;
 use App\Exceptions\TrelloException;
 use App\Support\CardMarkdown;
 use App\Support\SafeUrl;
+use App\Support\TrelloBoardRef;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
@@ -30,6 +30,9 @@ class TrelloClient
      *     fetched_at: string,
      *     truncated: bool,
      *     scoped: bool,
+     *     needs_board: bool,
+     *     board_name: string|null,
+     *     board_url: string|null,
      *     cards: list<array<string, mixed>>
      * }
      */
@@ -37,64 +40,29 @@ class TrelloClient
     {
         $boardId = $this->boardId();
 
-        if ($boardId !== null) {
-            $payload = $this->request('boards/'.$boardId, [
-                'fields' => 'name,url',
-                'lists' => 'open',
-                'list_fields' => 'name',
-                'members' => 'all',
-                'member_fields' => 'fullName,username,avatarUrl',
-                'cards' => 'open',
-                'card_fields' => self::CARD_FIELDS,
-                'card_attachments' => 'true',
-                'card_attachment_fields' => 'name,url',
-                'card_checklists' => 'all',
-            ]);
-
-            return $this->snapshot($this->cardsFromBoard($payload), false, true);
+        if ($boardId === null) {
+            throw new TrelloException('Paste a Trello board link before loading cards.');
         }
 
-        $responses = Http::pool(function (Pool $pool): array {
-            $requests = [];
+        $payload = $this->request('boards/'.$boardId, [
+            'fields' => 'name,url',
+            'lists' => 'open',
+            'list_fields' => 'name',
+            'members' => 'all',
+            'member_fields' => 'fullName,username,avatarUrl',
+            'cards' => 'open',
+            'card_fields' => self::CARD_FIELDS,
+            'card_attachments' => 'true',
+            'card_attachment_fields' => 'name,url',
+            'card_checklists' => 'all',
+        ]);
 
-            foreach (['bug' => 'label:bug', 'bugfix' => 'label:bugfix'] as $name => $query) {
-                $requests[] = $pool->as($name)
-                    ->connectTimeout(3)
-                    ->timeout(8)
-                    ->withOptions(['allow_redirects' => false])
-                    ->acceptJson()
-                    ->get('https://api.trello.com/1/search', $this->searchQuery($query));
-            }
+        $snapshot = $this->snapshot($this->cardsFromBoard($payload), true);
+        $name = trim((string) ($payload['name'] ?? ''));
+        $snapshot['board_name'] = $name !== '' ? $name : 'Trello board';
+        $snapshot['board_url'] = SafeUrl::trelloCard(is_string($payload['url'] ?? null) ? $payload['url'] : null);
 
-            return $requests;
-        });
-
-        $cards = [];
-        $truncated = false;
-
-        foreach (['bug', 'bugfix'] as $name) {
-            $response = $responses[$name] ?? null;
-            $payload = $this->payloadFromPooled($response);
-            $found = is_array($payload['cards'] ?? null) ? $payload['cards'] : [];
-
-            if (count($found) >= 100) {
-                $truncated = true;
-            }
-
-            foreach ($found as $card) {
-                if (! is_array($card)) {
-                    continue;
-                }
-
-                $normalized = $this->normalize($card);
-
-                if ($normalized !== null) {
-                    $cards[$normalized['id']] = $normalized;
-                }
-            }
-        }
-
-        return $this->snapshot(array_values($cards), $truncated, false);
+        return $snapshot;
     }
 
     /**
@@ -103,6 +71,12 @@ class TrelloClient
     public function fetchCard(string $id): ?array
     {
         if (preg_match('/^[a-f0-9]{8,24}$/i', $id) !== 1) {
+            return null;
+        }
+
+        $target = $this->canonicalBoardId();
+
+        if ($target === null) {
             return null;
         }
 
@@ -121,7 +95,13 @@ class TrelloClient
             'action_limit' => '20',
         ]);
 
-        return $this->normalize($payload);
+        $card = $this->normalize($payload);
+
+        if ($card === null || strtolower((string) $card['board_id']) !== $target) {
+            return null;
+        }
+
+        return $card;
     }
 
     /**
@@ -132,10 +112,13 @@ class TrelloClient
      *     fetched_at: string,
      *     truncated: bool,
      *     scoped: bool,
+     *     needs_board: bool,
+     *     board_name: string|null,
+     *     board_url: string|null,
      *     cards: list<array<string, mixed>>
      * }
      */
-    private function snapshot(array $cards, bool $truncated, bool $scoped): array
+    private function snapshot(array $cards, bool $scoped): array
     {
         usort($cards, function (array $left, array $right): int {
             return strcmp((string) $right['last_activity'], (string) $left['last_activity'])
@@ -146,31 +129,12 @@ class TrelloClient
             'source' => 'trello',
             'error' => null,
             'fetched_at' => now()->toIso8601String(),
-            'truncated' => $truncated,
+            'truncated' => false,
             'scoped' => $scoped,
+            'needs_board' => false,
+            'board_name' => null,
+            'board_url' => null,
             'cards' => $cards,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function searchQuery(string $labelQuery): array
-    {
-        return [
-            'query' => $labelQuery,
-            'modelTypes' => 'cards',
-            'cards_limit' => 100,
-            'card_fields' => self::CARD_FIELDS,
-            'card_board' => 'true',
-            'card_list' => 'true',
-            'card_members' => 'true',
-            'card_member_fields' => 'fullName,username,avatarUrl',
-            'card_attachments' => 'true',
-            'card_attachment_fields' => 'name,url',
-            'card_checklists' => 'all',
-            'key' => $this->credential('key'),
-            'token' => $this->credential('token'),
         ];
     }
 
@@ -477,22 +441,6 @@ class TrelloClient
     /**
      * @return array<string, mixed>
      */
-    private function payloadFromPooled(mixed $response): array
-    {
-        if ($response instanceof ConnectionException || $response instanceof RequestException) {
-            throw new TrelloException('Trello did not respond. Try again in a moment.');
-        }
-
-        if (! $response instanceof Response) {
-            throw new TrelloException('Trello did not respond. Try again in a moment.');
-        }
-
-        return $this->decode($response);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
     private function decode(Response $response): array
     {
         if ($response->status() === 401 || $response->status() === 403) {
@@ -516,19 +464,43 @@ class TrelloClient
         return $payload;
     }
 
-    private function boardId(): ?string
+    public function boardId(): ?string
     {
-        $boardId = config('services.trello.board_id');
+        foreach ([session('trello.board_id'), config('services.trello.board_id')] as $boardId) {
+            if (! is_string($boardId) || $boardId === '') {
+                continue;
+            }
 
-        if (! is_string($boardId) || $boardId === '') {
+            if (! TrelloBoardRef::isId($boardId)) {
+                throw new TrelloException('That board link is not a Trello board.');
+            }
+
+            return $boardId;
+        }
+
+        return null;
+    }
+
+    private function canonicalBoardId(): ?string
+    {
+        $boardId = $this->boardId();
+
+        if ($boardId === null) {
             return null;
         }
 
-        if (preg_match('/^[a-f0-9]{8,24}$/i', $boardId) !== 1) {
-            throw new TrelloException('TRELLO_BOARD_ID is not a valid Trello board id.');
+        if (preg_match('/^[a-f0-9]{24}$/i', $boardId) === 1) {
+            return strtolower($boardId);
         }
 
-        return $boardId;
+        $payload = $this->request('boards/'.$boardId, ['fields' => 'id']);
+        $id = strtolower((string) ($payload['id'] ?? ''));
+
+        if (preg_match('/^[a-f0-9]{24}$/', $id) !== 1) {
+            throw new TrelloException('Trello could not find that board for this token.');
+        }
+
+        return $id;
     }
 
     private function credential(string $name): ?string

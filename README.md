@@ -33,9 +33,9 @@ TRELLO_API_KEY=
 TRELLO_TOKEN=
 ```
 
-4. Restart the server and press **Sync**.
+4. Restart the server. The desk reads the [DevdenPH Scrum Board](https://trello.com/b/5oj0clmi/devdenph-scrum-board).
 
-Optional `TRELLO_BOARD_ID` limits the desk to one board and loads every open card on it. Leave it empty to search every board the token can read. That search keeps up to 100 cards per label.
+That board is the only one loaded. The desk lists its open cards whose labels are bug or bugfix, and opens a card only when it belongs to the same board. `TRELLO_BOARD_ID` is `5oj0clmi`, the code in that board link. Pasting another board link switches the desk.
 
 A label matches when its name, ignoring case, spaces, hyphens, and underscores, is `bug`, `bugs`, `bugfix`, or `bugfixes`. `bug fix` and `bug-fix` count as bugfix.
 

@@ -24,16 +24,6 @@
         </div>
 
         <div class="flex flex-col gap-1">
-            <label for="{{ $prefix }}-board" class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Board</label>
-            <select id="{{ $prefix }}-board" name="board" class="w-full border border-line bg-paper px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-                <option value="">All boards</option>
-                @foreach ($boards as $board)
-                    <option value="{{ $board['id'] }}" @selected($filters->board === $board['id'])>{{ $board['name'] }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div class="flex flex-col gap-1">
             <label for="{{ $prefix }}-list" class="text-xs font-medium uppercase tracking-[0.16em] text-muted">List</label>
             <select id="{{ $prefix }}-list" name="list" class="w-full border border-line bg-paper px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
                 <option value="">All lists</option>

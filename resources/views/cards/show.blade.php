@@ -9,6 +9,7 @@
         'fetchedAt' => null,
         'filters' => $filters,
         'card' => $card,
+        'boardName' => is_array($card) ? ($card['board_name'] ?? null) : null,
     ])
 
     <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">

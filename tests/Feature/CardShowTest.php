@@ -53,6 +53,25 @@ class CardShowTest extends TestCase
         $response->assertDontSee('super-secret-token');
     }
 
+    public function test_card_from_another_board_returns_404(): void
+    {
+        $this->connectTrello();
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.trello.com/1/cards/*' => Http::response($this->trelloCard(
+                'bbbbbbbbbbbbbbbbbbbbbbbb',
+                'Foreign bug',
+                [['name' => 'Bug', 'color' => 'red']],
+                [
+                    'idBoard' => 'dddddddddddddddddddddddd',
+                    'board' => ['id' => 'dddddddddddddddddddddddd', 'name' => 'Other', 'url' => 'https://trello.com/b/other/other'],
+                ],
+            )),
+        ]);
+
+        $this->get('/cards/bbbbbbbbbbbbbbbbbbbbbbbb')->assertNotFound();
+    }
+
     public function test_card_without_bug_label_returns_404(): void
     {
         $this->connectTrello();

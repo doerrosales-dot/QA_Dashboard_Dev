@@ -12,10 +12,6 @@
 @elseif ($source === 'sample')
     <div class="border border-line bg-panel px-4 py-3 text-sm leading-6">
         <p class="font-medium">Sample board</p>
-        <p class="mt-1 text-muted">These cards stand in for a Northline field-service board. Connect a Trello API key and a read-only token to load live cards labeled bug or bugfix.</p>
+        <p class="mt-1 text-muted">These cards stand in until Trello accepts the key and token. Live cards come from the <a href="https://trello.com/b/5oj0clmi/devdenph-scrum-board" class="font-medium text-ink underline underline-offset-4">DevdenPH Scrum Board</a>, and only its open bug and bugfix cards are listed.</p>
     </div>
-@endif
-
-@if (! empty($truncated))
-    <p class="text-sm text-muted">Trello search stopped at 100 cards for a label, so an older match can be missing from this desk.</p>
 @endif

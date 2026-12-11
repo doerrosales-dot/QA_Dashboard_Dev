@@ -19,6 +19,9 @@ class QaBoard
      *     fetched_at: string|null,
      *     truncated: bool,
      *     scoped: bool,
+     *     needs_board: bool,
+     *     board_name: string|null,
+     *     board_url: string|null,
      *     cards: list<array<string, mixed>>
      * }
      */
@@ -26,6 +29,10 @@ class QaBoard
     {
         if (! $this->trello->configured()) {
             return $this->sample->snapshot();
+        }
+
+        if ($this->trello->boardId() === null) {
+            return $this->missingBoard();
         }
 
         try {
@@ -84,19 +91,51 @@ class QaBoard
      *     fetched_at: null,
      *     truncated: bool,
      *     scoped: bool,
+     *     needs_board: bool,
+     *     board_name: null,
+     *     board_url: null,
      *     cards: list<empty>
      * }
      */
     private function failure(string $message): array
     {
-        $boardId = config('services.trello.board_id');
-
         return [
             'source' => 'trello',
             'error' => $message,
             'fetched_at' => null,
             'truncated' => false,
-            'scoped' => is_string($boardId) && $boardId !== '',
+            'scoped' => true,
+            'needs_board' => false,
+            'board_name' => null,
+            'board_url' => null,
+            'cards' => [],
+        ];
+    }
+
+    /**
+     * @return array{
+     *     source: string,
+     *     error: null,
+     *     fetched_at: null,
+     *     truncated: bool,
+     *     scoped: bool,
+     *     needs_board: bool,
+     *     board_name: null,
+     *     board_url: null,
+     *     cards: list<empty>
+     * }
+     */
+    private function missingBoard(): array
+    {
+        return [
+            'source' => 'trello',
+            'error' => null,
+            'fetched_at' => null,
+            'truncated' => false,
+            'scoped' => false,
+            'needs_board' => true,
+            'board_name' => null,
+            'board_url' => null,
             'cards' => [],
         ];
     }
@@ -121,7 +160,7 @@ class QaBoard
         return hash('sha256', implode('|', [
             (string) config('services.trello.key'),
             (string) config('services.trello.token'),
-            (string) config('services.trello.board_id'),
+            (string) $this->trello->boardId(),
         ]));
     }
 

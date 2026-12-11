@@ -14,6 +14,9 @@ class SampleBoard
      *     fetched_at: null,
      *     truncated: bool,
      *     scoped: bool,
+     *     needs_board: bool,
+     *     board_name: string,
+     *     board_url: null,
      *     cards: list<array<string, mixed>>
      * }
      */
@@ -25,6 +28,9 @@ class SampleBoard
             'fetched_at' => null,
             'truncated' => false,
             'scoped' => true,
+            'needs_board' => false,
+            'board_name' => 'Northline QA (sample)',
+            'board_url' => null,
             'cards' => $this->cards(),
         ];
     }
