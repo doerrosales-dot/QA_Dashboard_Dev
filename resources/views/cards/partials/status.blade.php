@@ -1,3 +1,9 @@
+@if (session('status'))
+    <div class="border border-line bg-panel px-4 py-3 text-sm text-ink" role="status">
+        {{ session('status') }}
+    </div>
+@endif
+
 @if ($errors->any())
     <div class="border border-warn bg-panel px-4 py-3 text-sm text-warn" role="alert">
         {{ $errors->first() }}

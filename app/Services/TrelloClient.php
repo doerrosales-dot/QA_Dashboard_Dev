@@ -507,6 +507,18 @@ class TrelloClient
     {
         $value = config('services.trello.'.$name);
 
+        if ((! is_string($value) || $value === '') && $name === 'key') {
+            $value = $_ENV['TRELLO_API_KEY'] ?? $_SERVER['TRELLO_API_KEY'] ?? getenv('TRELLO_API_KEY') ?: null;
+        }
+
+        if ((! is_string($value) || $value === '') && $name === 'token') {
+            $value = $_ENV['TRELLO_TOKEN'] ?? $_SERVER['TRELLO_TOKEN'] ?? getenv('TRELLO_TOKEN') ?: null;
+        }
+
+        if ((! is_string($value) || $value === '') && $name === 'board_id') {
+            $value = $_ENV['TRELLO_BOARD_ID'] ?? $_SERVER['TRELLO_BOARD_ID'] ?? getenv('TRELLO_BOARD_ID') ?: null;
+        }
+
         if (! is_string($value) || $value === '') {
             return null;
         }
