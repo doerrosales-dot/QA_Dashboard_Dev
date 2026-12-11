@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif;
+    --color-paper: #efeae1;
+    --color-panel: #fbf8f3;
+    --color-ink: #221e1a;
+    --color-muted: #6b635a;
+    --color-line: #ddd4c6;
+    --color-bug: #9a3412;
+    --color-bug-soft: #f8e8df;
+    --color-fix: #115e59;
+    --color-fix-soft: #e4f3f0;
+    --color-warn: #9f1239;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --color-paper: #141210;
+        --color-panel: #1c1916;
+        --color-ink: #f6f1e8;
+        --color-muted: #b7aea3;
+        --color-line: #3c352e;
+        --color-bug: #f3b89a;
+        --color-bug-soft: #3c241c;
+        --color-fix: #a7e0d8;
+        --color-fix-soft: #14302d;
+        --color-warn: #fecdd3;
+    }
+}
+
+.markdown :where(p, ul, ol, pre, blockquote, table) {
+    margin-top: 0.85rem;
+}
+
+.markdown :where(ul, ol) {
+    padding-left: 1.25rem;
+}
+
+.markdown ul {
+    list-style: disc;
+}
+
+.markdown ol {
+    list-style: decimal;
+}
+
+.markdown a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.markdown code {
+    background: var(--color-paper);
+    font-size: 0.875em;
+    padding: 0.1em 0.35em;
+}
+
+.markdown pre {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    overflow-x: auto;
+    padding: 1rem;
+}
+
+.markdown pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+}
+
+.markdown blockquote {
+    border-left: 2px solid var(--color-line);
+    color: var(--color-muted);
+    padding-left: 1rem;
+}
+
+.markdown :where(h1, h2, h3, h4) {
+    font-family: var(--font-serif);
+    font-size: 1.35rem;
+    line-height: 1.3;
+    margin-top: 1.25rem;
+}
+
+.markdown img {
+    border: 1px solid var(--color-line);
+    height: auto;
+    max-width: 100%;
+}
+
+.markdown input[type='checkbox'] {
+    margin-right: 0.4rem;
+}
