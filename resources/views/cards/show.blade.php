@@ -24,7 +24,7 @@
         </p>
 
         @if ($card)
-            <article class="flex flex-col gap-6">
+            <article class="flex min-w-0 flex-col gap-6">
                 <div class="flex flex-col gap-3">
                     <div class="flex flex-wrap items-center gap-2">
                         @foreach ($card['kinds'] as $kind)
@@ -39,8 +39,8 @@
 
                 @include('cards.partials.lane', ['card' => $card])
 
-                <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-                <div class="flex flex-col gap-8">
+                <div class="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+                <div class="flex min-w-0 flex-col gap-8">
                     <section class="flex flex-col gap-3">
                         <h2 class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Description</h2>
                         @if ($card['html'] !== '')
