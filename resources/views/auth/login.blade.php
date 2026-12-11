@@ -3,32 +3,34 @@
 @section('title', 'Sign in')
 
 @section('content')
-    <div class="relative flex min-h-screen flex-col overflow-hidden">
-        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(154,52,18,0.14),transparent_42%),radial-gradient(circle_at_88%_8%,rgba(17,94,89,0.12),transparent_36%),linear-gradient(180deg,#efeae1_0%,#f7f3ec_48%,#ebe4d8_100%)]"></div>
-        <div class="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[linear-gradient(90deg,transparent,rgba(34,30,26,0.04),transparent)]"></div>
+    <div class="login-desk relative flex min-h-screen flex-col overflow-hidden">
+        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_16%_10%,rgba(154,52,18,0.22),transparent_40%),radial-gradient(circle_at_86%_12%,rgba(17,94,89,0.18),transparent_34%),linear-gradient(165deg,#d9d0c2_0%,#e7dfd2_38%,#cfc4b3_100%)]"></div>
+        <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(34,30,26,0.08),transparent_28%,rgba(34,30,26,0.12)_100%)]"></div>
 
         <main class="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-10 px-4 py-12 sm:px-6 lg:flex-row lg:items-center lg:gap-16 lg:py-16">
             <section class="login-reveal flex w-full flex-col items-start gap-6 lg:max-w-md">
-                <img
-                    src="{{ asset('images/bug-ledger-logo.jpg') }}"
-                    alt="Bug Ledger logo"
-                    width="320"
-                    height="320"
-                    class="login-logo h-28 w-28 rounded-[1.35rem] object-cover shadow-[0_18px_40px_rgba(34,30,26,0.12)] ring-1 ring-ink/10 sm:h-36 sm:w-36"
-                >
+                <div class="login-logo overflow-hidden rounded-[1.35rem] bg-[#d8cec0] p-2 shadow-[0_18px_40px_rgba(34,30,26,0.18)] ring-1 ring-[#221e1a]/15 sm:p-2.5">
+                    <img
+                        src="{{ asset('images/bug-ledger-logo.jpg') }}"
+                        alt="Bug Ledger logo"
+                        width="320"
+                        height="320"
+                        class="h-24 w-24 rounded-[1rem] object-cover sm:h-32 sm:w-32"
+                    >
+                </div>
 
                 <div>
-                    <p class="text-xs font-medium uppercase tracking-[0.2em] text-muted">QA desk</p>
-                    <h1 class="mt-3 font-serif text-5xl leading-none tracking-tight text-ink sm:text-6xl">Bug Ledger</h1>
-                    <p class="mt-4 max-w-sm text-base leading-7 text-muted">
+                    <p class="text-xs font-medium uppercase tracking-[0.2em] text-[#5c554d]">QA desk</p>
+                    <h1 class="mt-3 font-serif text-5xl leading-none tracking-tight text-[#221e1a] sm:text-6xl">Bug Ledger</h1>
+                    <p class="mt-4 max-w-sm text-base leading-7 text-[#4f4942]">
                         Sign in to review open bug and bugfix cards on the pinned Trello board.
                     </p>
                 </div>
             </section>
 
-            <section class="login-reveal login-reveal-delay w-full max-w-md border border-line bg-panel/90 px-5 py-6 shadow-[0_24px_60px_rgba(34,30,26,0.08)] backdrop-blur-sm sm:px-7 sm:py-8">
-                <h2 class="font-serif text-2xl text-ink">Enter the desk</h2>
-                <p class="mt-2 text-sm leading-6 text-muted">
+            <section class="login-reveal login-reveal-delay w-full max-w-md border border-[#cbbfae] bg-[#fbf8f3] px-5 py-6 shadow-[0_24px_60px_rgba(34,30,26,0.16)] sm:px-7 sm:py-8">
+                <h2 class="font-serif text-2xl text-[#221e1a]">Enter the desk</h2>
+                <p class="mt-2 text-sm leading-6 text-[#5c554d]">
                     @if ($passwordRequired)
                         Use the shared desk password for this environment.
                     @else
@@ -40,10 +42,10 @@
                     @csrf
 
                     <div class="flex flex-col gap-2">
-                        <label for="password" class="text-xs font-medium uppercase tracking-[0.16em] text-muted">
+                        <label for="password" class="text-xs font-medium uppercase tracking-[0.16em] text-[#5c554d]">
                             Password
                             @unless ($passwordRequired)
-                                <span class="normal-case tracking-normal text-muted/80">(optional)</span>
+                                <span class="normal-case tracking-normal text-[#6b635a]">(optional)</span>
                             @endunless
                         </label>
                         <input
@@ -52,17 +54,17 @@
                             type="password"
                             autocomplete="current-password"
                             @if ($passwordRequired) required @endif
-                            class="border border-line bg-paper px-3 py-2.5 text-ink outline-none ring-ink/20 transition focus:ring-2"
+                            class="border border-[#cbbfae] bg-[#efeae1] px-3 py-2.5 text-[#221e1a] outline-none ring-[#221e1a]/20 transition focus:ring-2"
                             @if ($errors->has('password')) aria-invalid="true" aria-describedby="password-error" @endif
                         >
                         @error('password')
-                            <p id="password-error" class="text-sm text-warn" role="alert">{{ $message }}</p>
+                            <p id="password-error" class="text-sm text-[#9f1239]" role="alert">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <button
                         type="submit"
-                        class="inline-flex items-center justify-center bg-ink px-4 py-2.5 text-sm font-medium text-paper transition hover:bg-ink/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        class="inline-flex items-center justify-center bg-[#221e1a] px-4 py-2.5 text-sm font-medium text-[#fbf8f3] transition hover:bg-[#221e1a]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#221e1a]"
                     >
                         Open Bug Ledger
                     </button>

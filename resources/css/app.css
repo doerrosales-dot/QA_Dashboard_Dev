@@ -129,6 +129,10 @@
     animation-delay: 0.12s;
 }
 
+.login-desk {
+    color-scheme: light;
+}
+
 .login-logo {
     animation: login-logo-settle 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
