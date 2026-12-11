@@ -40,3 +40,7 @@ That board is the only one loaded. The desk lists its open cards whose labels ar
 A label matches when its name, ignoring case, spaces, hyphens, and underscores, is `bug`, `bugs`, `bugfix`, or `bugfixes`. `bug fix` and `bug-fix` count as bugfix.
 
 The key and token stay on the server. Card descriptions are rendered as Markdown with raw HTML removed.
+
+## Publish hosting
+
+`vercel.json` points the host at Laravel’s `public` folder (not Vite’s default `dist`), serves `/build` assets, and routes other requests through `api/index.php`. Set `APP_KEY`, `TRELLO_API_KEY`, and `TRELLO_TOKEN` as app secrets before relying on the live board.
