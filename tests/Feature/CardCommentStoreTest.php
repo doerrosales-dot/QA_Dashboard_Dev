@@ -43,6 +43,10 @@ class CardCommentStoreTest extends TestCase
                 ]);
             }
 
+            if (str_contains($path, '/boards/') && str_contains($path, '/customFields')) {
+                return Http::response([]);
+            }
+
             if (str_contains($path, '/lists/') && str_contains($path, '/cards')) {
                 return Http::response([
                     ['id' => 'bbbbbbbbbbbbbbbbbbbbbbbb', 'pos' => 100],

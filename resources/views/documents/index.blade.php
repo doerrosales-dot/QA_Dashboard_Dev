@@ -59,7 +59,7 @@
                 method="POST"
                 action="{{ route('documents.store', absolute: false) }}"
                 enctype="multipart/form-data"
-                class="mt-5 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] md:items-end"
+                class="mt-5 grid gap-4 md:grid-cols-2 md:items-start"
             >
                 @csrf
 
@@ -82,15 +82,23 @@
 
                 <div class="flex flex-col gap-1">
                     <label for="doc-files" class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Document files</label>
-                    <input
-                        id="doc-files"
-                        name="documents[]"
-                        type="file"
-                        multiple
-                        required
-                        accept=".pdf,.doc,.docx,.txt,.md,.rtf,.odt,.csv,.xls,.xlsx,.ppt,.pptx"
-                        class="w-full border border-line bg-paper px-3 py-1.5 text-sm text-ink file:mr-3 file:border-0 file:bg-ink file:px-3 file:py-1 file:text-xs file:font-medium file:text-paper hover:file:opacity-90"
-                    >
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <input
+                            id="doc-files"
+                            name="documents[]"
+                            type="file"
+                            multiple
+                            required
+                            accept=".pdf,.doc,.docx,.txt,.md,.rtf,.odt,.csv,.xls,.xlsx,.ppt,.pptx"
+                            class="min-w-0 w-full flex-1 border border-line bg-paper px-3 py-1.5 text-sm text-ink file:mr-3 file:border-0 file:bg-ink file:px-3 file:py-1 file:text-xs file:font-medium file:text-paper hover:file:opacity-90"
+                        >
+                        <button
+                            type="submit"
+                            class="shrink-0 border border-ink bg-ink px-4 py-2 text-sm font-medium text-paper transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        >
+                            Upload
+                        </button>
+                    </div>
                     <p id="doc-files-summary" class="text-xs text-muted" aria-live="polite">No files selected.</p>
                     @error('documents')
                         <p class="text-xs text-warn">{{ $message }}</p>
@@ -99,13 +107,6 @@
                         <p class="text-xs text-warn">{{ $message }}</p>
                     @enderror
                 </div>
-
-                <button
-                    type="submit"
-                    class="border border-ink bg-ink px-4 py-2 text-sm font-medium text-paper transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                >
-                    Upload
-                </button>
             </form>
         </section>
 

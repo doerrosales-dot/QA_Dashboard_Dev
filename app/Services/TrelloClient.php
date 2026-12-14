@@ -145,7 +145,12 @@ class TrelloClient
             'customFieldItems' => 'true',
         ]);
 
-        $boardId = (string) ($payload['idBoard'] ?? '');
+        $boardId = strtolower((string) ($payload['idBoard'] ?? ''));
+
+        if ($boardId === '' || $boardId !== $target) {
+            return null;
+        }
+
         $customFields = [];
 
         if (preg_match('/^[a-f0-9]{8,24}$/i', $boardId) === 1) {
@@ -156,7 +161,7 @@ class TrelloClient
 
         $card = $this->normalize($payload, null, null, [], $customFields);
 
-        if ($card === null || strtolower((string) $card['board_id']) !== $target) {
+        if ($card === null) {
             return null;
         }
 

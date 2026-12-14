@@ -21,7 +21,7 @@ class CardShowTest extends TestCase
         $response->assertSee('The pin only refreshes after a cold start.');
         $response->assertSee('China time');
         $response->assertSee('Triage');
-        $response->assertSee('Card 1 of 2');
+        $response->assertSee('Card 1 of 3');
         $response->assertSee('In progress');
         $response->assertSee('Ready for QA');
     }
