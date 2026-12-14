@@ -18,6 +18,7 @@ class StoreSyncRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'return' => ['nullable', 'in:cards,projects'],
             'tag' => ['nullable', 'in:all,bug,bugfix'],
             'board' => ['nullable', 'regex:/^[A-Za-z0-9_-]{1,64}$/'],
             'list' => ['nullable', 'regex:/^[A-Za-z0-9_-]{1,64}$/'],
@@ -31,6 +32,7 @@ class StoreSyncRequest extends FormRequest
     public function nextUrl(): string
     {
         $validated = $this->validated();
+        $returnTo = ($validated['return'] ?? 'cards') === 'projects' ? 'projects' : 'cards';
 
         $query = array_filter([
             'tag' => $validated['tag'] ?? null,
@@ -62,9 +64,17 @@ class StoreSyncRequest extends FormRequest
         $card = $validated['card'] ?? null;
 
         if (is_string($card) && $card !== '') {
+            if ($returnTo === 'projects') {
+                $query['from'] = 'projects';
+            }
+
             return route('cards.show', ['card' => $card] + $query, false);
         }
 
-        return route('cards.index', $query, false);
+        return route(
+            $returnTo === 'projects' ? 'projects.index' : 'cards.index',
+            $query,
+            false,
+        );
     }
 }

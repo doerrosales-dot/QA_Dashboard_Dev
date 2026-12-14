@@ -7,13 +7,15 @@ use Illuminate\Support\Str;
 enum CardKind: string
 {
     case Bug = 'bug';
-    case Bugfix = 'bugfix';
+    case BugFix = 'bugfix';
+    case Task = 'task';
 
     public function label(): string
     {
         return match ($this) {
             self::Bug => 'Bug',
-            self::Bugfix => 'Bugfix',
+            self::BugFix => 'Bugfix',
+            self::Task => 'Task',
         };
     }
 
@@ -26,7 +28,8 @@ enum CardKind: string
 
         return match ($normalized) {
             'bug', 'bugs' => self::Bug,
-            'bugfix', 'bugfixes' => self::Bugfix,
+            'bugfix', 'bugfixes' => self::BugFix,
+            'task', 'tasks' => self::Task,
             default => null,
         };
     }

@@ -30,11 +30,16 @@ class BugTrendTest extends TestCase
 
         $this->assertSame('day', $series['period']);
         $this->assertSame(3, $series['total']);
+        $this->assertSame(1, $series['fixes']);
+        $this->assertSame(25, $series['completion_rate']);
         $this->assertSame(2, $series['peak']);
         $this->assertCount(14, $series['points']);
         $this->assertSame(2, $this->countFor($series, '2026-12-11'));
         $this->assertSame(1, $this->countFor($series, '2026-12-09'));
         $this->assertSame(0, $this->countFor($series, '2026-12-10'));
+        $this->assertSame(1, $this->fixesFor($series, '2026-12-11'));
+        $this->assertSame(33, $this->rateFor($series, '2026-12-11'));
+        $this->assertNull($this->rateFor($series, '2026-12-10'));
     }
 
     #[Test]
@@ -95,13 +100,38 @@ class BugTrendTest extends TestCase
     }
 
     /**
-     * @param  array{points: list<array{key: string, count: int}>}  $series
+     * @param  array{points: list<array{key: string, count: int, fixes: int, completion_rate: int|null}>}  $series
      */
     private function countFor(array $series, string $key): int
     {
+        return $this->pointFor($series, $key)['count'];
+    }
+
+    /**
+     * @param  array{points: list<array{key: string, count: int, fixes: int, completion_rate: int|null}>}  $series
+     */
+    private function fixesFor(array $series, string $key): int
+    {
+        return $this->pointFor($series, $key)['fixes'];
+    }
+
+    /**
+     * @param  array{points: list<array{key: string, count: int, fixes: int, completion_rate: int|null}>}  $series
+     */
+    private function rateFor(array $series, string $key): ?int
+    {
+        return $this->pointFor($series, $key)['completion_rate'];
+    }
+
+    /**
+     * @param  array{points: list<array{key: string, count: int, fixes: int, completion_rate: int|null}>}  $series
+     * @return array{key: string, count: int, fixes: int, completion_rate: int|null}
+     */
+    private function pointFor(array $series, string $key): array
+    {
         foreach ($series['points'] as $point) {
             if ($point['key'] === $key) {
-                return $point['count'];
+                return $point;
             }
         }
 

@@ -35,7 +35,9 @@ class QaPilotTest extends TestCase
         $this->get('/qa-pilot?tab=compare')
             ->assertOk()
             ->assertSee('Run Comparison &amp; Regression Diff', false)
-            ->assertSee('Pass Rate Delta');
+            ->assertSee('Pass Rate Delta')
+            ->assertSee('fails')
+            ->assertSee('Clean');
 
         $this->get('/qa-pilot?tab=artifacts')
             ->assertOk()

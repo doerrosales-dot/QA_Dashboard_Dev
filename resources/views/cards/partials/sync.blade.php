@@ -1,5 +1,6 @@
 <form method="POST" action="{{ route('syncs.store', absolute: false) }}">
     @csrf
+    <input type="hidden" name="return" value="{{ $syncReturn ?? 'cards' }}">
     @if ($filters->tag !== 'all')
         <input type="hidden" name="tag" value="{{ $filters->tag }}">
     @endif

@@ -14,11 +14,9 @@
                 <p class="text-xs font-medium uppercase tracking-[0.18em] text-muted">QA desk</p>
                 <a href="{{ route('cards.index', absolute: false) }}" class="mt-1 block font-serif text-4xl leading-none tracking-tight text-ink">QA Dashboard</a>
                 <p class="mt-3 text-sm leading-6 text-muted">
-                    @if (! empty($boardName))
-                        Bug and bugfix cards on {{ $boardName }}.
-                    @else
-                        Bug and bugfix cards on the DevdenPH Scrum Board.
-                    @endif
+                    {{ $deskCopy ?? (! empty($boardName)
+                        ? 'Bug and bugfix cards on '.$boardName.'.'
+                        : 'Bug and bugfix cards on the DevdenPH Scrum Board.') }}
                 </p>
             </div>
         </div>
@@ -34,7 +32,11 @@
                     Live from Trello
                 @endif
             </p>
-            @include('cards.partials.sync', ['filters' => $filters, 'card' => $card ?? null])
+            @include('cards.partials.sync', [
+                'filters' => $filters,
+                'card' => $card ?? null,
+                'syncReturn' => $syncReturn ?? 'cards',
+            ])
             <form method="POST" action="{{ route('logout', absolute: false) }}">
                 @csrf
                 <button

@@ -21,15 +21,15 @@
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --color-paper: #141210;
-        --color-panel: #1c1916;
+        --color-paper: #231f1b;
+        --color-panel: #2e2924;
         --color-ink: #f6f1e8;
-        --color-muted: #b7aea3;
-        --color-line: #3c352e;
+        --color-muted: #c4bbb0;
+        --color-line: #4a433b;
         --color-bug: #f3b89a;
-        --color-bug-soft: #3c241c;
+        --color-bug-soft: #4a3228;
         --color-fix: #a7e0d8;
-        --color-fix-soft: #14302d;
+        --color-fix-soft: #1f3d39;
         --color-warn: #fecdd3;
     }
 }

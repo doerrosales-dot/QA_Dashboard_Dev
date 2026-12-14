@@ -1,19 +1,34 @@
-@php($prefix = $idPrefix ?? 'filters')
+@php
+    $prefix = $idPrefix ?? 'filters';
+    $desk = $desk ?? 'bugs';
+    $indexRoute = $desk === 'projects' ? 'projects.index' : 'cards.index';
+@endphp
 <div class="flex flex-col gap-4">
-    <div class="flex flex-col gap-2">
-        <p class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Label</p>
-        <div class="flex flex-wrap gap-2">
-            @foreach (['all' => 'All labels', 'bug' => 'Bug', 'bugfix' => 'Bugfix'] as $value => $label)
-                <a
-                    href="{{ route('cards.index', $filters->query(['tag' => $value]), false) }}"
-                    @if ($filters->tag === $value) aria-current="page" @endif
-                    class="px-2.5 py-1 text-sm {{ $filters->tag === $value ? 'bg-ink text-paper' : 'border border-line text-ink' }}"
-                >{{ $label }}</a>
-            @endforeach
+    @if ($desk === 'bugs')
+        <div class="flex flex-col gap-2">
+            <p class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Label</p>
+            <div class="flex flex-wrap gap-2">
+                @foreach (['all' => 'All labels', 'bug' => 'Bug', 'bugfix' => 'Bugfix'] as $value => $label)
+                    <a
+                        href="{{ route($indexRoute, $filters->query(['tag' => $value]), false) }}"
+                        @if ($filters->tag === $value) aria-current="page" @endif
+                        class="px-2.5 py-1 text-sm {{ $filters->tag === $value ? 'bg-ink text-paper' : 'border border-line text-ink' }}"
+                    >{{ $label }}</a>
+                @endforeach
+            </div>
         </div>
-    </div>
+    @else
+        <div class="flex flex-col gap-2">
+            <p class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Type</p>
+            <div class="flex flex-wrap gap-1.5">
+                @foreach (\App\ProjectType::labels() as $type)
+                    <span class="border border-line bg-paper px-2 py-0.5 text-xs text-ink">{{ $type }}</span>
+                @endforeach
+            </div>
+        </div>
+    @endif
 
-    <form method="GET" action="{{ route('cards.index', absolute: false) }}" class="flex flex-col gap-3">
+    <form method="GET" action="{{ route($indexRoute, absolute: false) }}" class="flex flex-col gap-3">
         @if ($filters->tag !== 'all')
             <input type="hidden" name="tag" value="{{ $filters->tag }}">
         @endif
@@ -57,10 +72,16 @@
         <div class="flex flex-wrap items-center gap-3">
             <button type="submit" class="border border-ink px-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Apply</button>
             @if ($filters->isActive())
-                <a href="{{ route('cards.index', absolute: false) }}" class="text-sm text-muted underline underline-offset-4">Clear</a>
+                <a href="{{ route($indexRoute, absolute: false) }}" class="text-sm text-muted underline underline-offset-4">Clear</a>
             @endif
         </div>
     </form>
 
-    <p class="text-xs leading-5 text-muted">A label counts when its name is bug, bugs, bugfix, bug fix, or bug-fix.</p>
+    <p class="text-xs leading-5 text-muted">
+        @if ($desk === 'projects')
+            A card appears here when Type is one of the project values above and it has no bug or bugfix label. Bug-labeled cards stay on Bug List even if Type matches.
+        @else
+            A label counts when its name is bug, bugs, bugfix, bug fix, or bug-fix.
+        @endif
+    </p>
 </div>

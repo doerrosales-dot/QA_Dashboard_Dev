@@ -23,7 +23,11 @@
                 <p class="mt-2 max-w-xl text-sm leading-6 text-muted">Set <code class="text-ink">TRELLO_BOARD_ID</code> to the pinned DevdenPH Scrum Board id (<code class="text-ink">5oj0clmi</code>). Only that board is loaded.</p>
             </section>
         @else
-        <dl class="grid grid-cols-2 gap-px overflow-hidden border border-line bg-line sm:grid-cols-4">
+        @php
+            $openBugWork = $stats['bugs'] + $stats['fixes'];
+            $completionRate = $openBugWork > 0 ? (int) round(($stats['fixes'] / $openBugWork) * 100) : null;
+        @endphp
+        <dl class="grid grid-cols-2 gap-px overflow-hidden border border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
             <div class="bg-panel px-4 py-3">
                 <dt class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Open cards</dt>
                 <dd class="mt-1 font-serif text-3xl">{{ $stats['total'] }}</dd>
@@ -33,12 +37,20 @@
                 <dd class="mt-1 font-serif text-3xl text-bug">
                     <a href="{{ route('cards.index', $filters->query(['tag' => 'bug']), false) }}">{{ $stats['bugs'] }}</a>
                 </dd>
+                <p class="mt-1 text-xs text-muted">{{ $stats['bugs'] }} open {{ $stats['bugs'] === 1 ? 'bug' : 'bugs' }}</p>
             </div>
             <div class="bg-panel px-4 py-3">
                 <dt class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Bugfixes</dt>
                 <dd class="mt-1 font-serif text-3xl text-fix">
                     <a href="{{ route('cards.index', $filters->query(['tag' => 'bugfix']), false) }}">{{ $stats['fixes'] }}</a>
                 </dd>
+            </div>
+            <div class="bg-panel px-4 py-3">
+                <dt class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Completion</dt>
+                <dd class="mt-1 font-serif text-3xl {{ $completionRate === null ? 'text-muted' : 'text-fix' }}">
+                    {{ $completionRate === null ? '—' : $completionRate.'%' }}
+                </dd>
+                <p class="mt-1 text-xs text-muted">Bugfixes ÷ (bugs + bugfixes)</p>
             </div>
             <div class="bg-panel px-4 py-3">
                 <dt class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Overdue</dt>

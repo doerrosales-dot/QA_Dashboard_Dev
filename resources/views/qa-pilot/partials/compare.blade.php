@@ -63,61 +63,95 @@
                 </div>
             </form>
 
-            <dl class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div class="border border-line bg-paper p-3.5">
-                    <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Pass Rate Delta</dt>
-                    <dd class="mt-1 font-serif text-2xl {{ $rateDelta < 0 ? 'text-warn' : ($rateDelta > 0 ? 'text-fix' : 'text-ink') }}">
+            <dl class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="border border-line bg-panel px-3 py-2">
+                    <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">Pass Rate Delta</dt>
+                    <dd class="mt-0.5 font-serif text-lg {{ $rateDelta < 0 ? 'text-warn' : ($rateDelta > 0 ? 'text-fix' : 'text-ink') }}">
                         {{ $rateDelta > 0 ? '+' : '' }}{{ number_format($rateDelta, 2) }}%
                     </dd>
                 </div>
-                <div class="border border-line bg-paper p-3.5">
-                    <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Duration Delta</dt>
-                    <dd class="mt-1 font-serif text-2xl text-ink">
+                <div class="border border-line bg-panel px-3 py-2">
+                    <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">Duration Delta</dt>
+                    <dd class="mt-0.5 font-serif text-lg text-ink">
                         {{ $durDelta > 0 ? '+' : '' }}{{ $durDelta }}s
                     </dd>
                 </div>
-                <div class="border border-line bg-paper p-3.5">
-                    <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">New Regressions</dt>
-                    <dd class="mt-1 font-serif text-2xl {{ count($diff['regressions']) > 0 ? 'text-warn' : 'text-fix' }}">
+                <div class="border border-line bg-panel px-3 py-2">
+                    <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">New Regressions</dt>
+                    <dd class="mt-0.5 font-serif text-lg {{ count($diff['regressions']) > 0 ? 'text-warn' : 'text-fix' }}">
                         {{ count($diff['regressions']) }}
                     </dd>
                 </div>
-                <div class="border border-line bg-paper p-3.5">
-                    <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Fixed Issues</dt>
-                    <dd class="mt-1 font-serif text-2xl text-fix">{{ count($diff['fixed']) }}</dd>
+                <div class="border border-line bg-panel px-3 py-2">
+                    <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">Fixed Issues</dt>
+                    <dd class="mt-0.5 font-serif text-lg text-fix">{{ count($diff['fixed']) }}</dd>
                 </div>
             </dl>
 
-            <div class="mt-4 overflow-x-auto border border-line bg-paper">
+            <div class="mt-3 overflow-x-auto border border-line bg-panel">
                 <table class="w-full text-left text-xs">
-                    <thead class="border-b border-line bg-panel text-[11px] uppercase tracking-[0.12em] text-muted">
+                    <caption class="sr-only">
+                        Suite failure comparison between run #{{ $baseRun?->id }} and run #{{ $targetRun?->id }}
+                    </caption>
+                    <thead class="border-b border-line text-[10px] uppercase tracking-[0.12em] text-muted">
                         <tr>
-                            <th class="px-3 py-2.5">Suite</th>
-                            <th class="px-3 py-2.5">Baseline (#{{ $baseRun?->id }})</th>
-                            <th class="px-3 py-2.5">Target (#{{ $targetRun?->id }})</th>
-                            <th class="px-3 py-2.5">Failure Delta</th>
-                            <th class="px-3 py-2.5">Category</th>
+                            <th scope="col" class="px-2.5 py-1.5 font-medium">Suite</th>
+                            <th scope="col" class="px-2.5 py-1.5 text-right font-medium tabular-nums">#{{ $baseRun?->id }} fails</th>
+                            <th scope="col" class="px-2.5 py-1.5 text-right font-medium tabular-nums">#{{ $targetRun?->id }} fails</th>
+                            <th scope="col" class="px-2.5 py-1.5 font-medium">Change</th>
+                            <th scope="col" class="px-2.5 py-1.5 font-medium">Status</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
                         @foreach ($diff['suite_rows'] as $row)
-                            <tr>
-                                <td class="px-3 py-2.5 font-medium text-ink">{{ $row['name'] }}</td>
-                                <td class="px-3 py-2.5 font-mono text-muted">{{ $row['base_passed'] }}/{{ $row['base_total'] }} ({{ $row['base_failed'] }} fail)</td>
-                                <td class="px-3 py-2.5 font-mono text-ink">{{ $row['target_passed'] }}/{{ $row['target_total'] }} ({{ $row['target_failed'] }} fail)</td>
-                                <td class="px-3 py-2.5 font-mono {{ $row['delta_failed'] > 0 ? 'text-warn' : ($row['delta_failed'] < 0 ? 'text-fix' : 'text-muted') }}">
-                                    {{ $row['delta_failed'] > 0 ? '+' : '' }}{{ $row['delta_failed'] }}
+                            @php
+                                $rowAccent = match ($row['category']) {
+                                    'regression' => 'border-l-warn',
+                                    'fixed' => 'border-l-fix',
+                                    'persistent' => 'border-l-bug',
+                                    default => 'border-l-transparent',
+                                };
+                                $changeLabel = match (true) {
+                                    $row['delta_failed'] > 0 => '+'.$row['delta_failed'],
+                                    $row['delta_failed'] < 0 => (string) $row['delta_failed'],
+                                    default => '—',
+                                };
+                                $changeClass = match (true) {
+                                    $row['delta_failed'] > 0 => 'text-warn',
+                                    $row['delta_failed'] < 0 => 'text-fix',
+                                    default => 'text-muted',
+                                };
+                                $statusLabel = match ($row['category']) {
+                                    'regression' => 'Regression',
+                                    'fixed' => 'Fixed',
+                                    'persistent' => 'Still failing',
+                                    default => 'Clean',
+                                };
+                                $statusClass = match ($row['category']) {
+                                    'regression' => 'text-warn',
+                                    'fixed' => 'text-fix',
+                                    'persistent' => 'text-bug',
+                                    default => 'text-muted',
+                                };
+                            @endphp
+                            <tr class="border-l-2 {{ $rowAccent }}">
+                                <th scope="row" class="px-2.5 py-1.5 font-medium text-ink">
+                                    {{ $row['name'] }}
+                                    <span class="ml-1.5 font-mono text-[10px] font-normal text-muted">
+                                        {{ $row['target_passed'] }}/{{ $row['target_total'] }}
+                                    </span>
+                                </th>
+                                <td class="px-2.5 py-1.5 text-right font-mono tabular-nums {{ $row['base_failed'] > 0 ? 'text-bug' : 'text-muted' }}">
+                                    {{ $row['base_failed'] }}
                                 </td>
-                                <td class="px-3 py-2.5">
-                                    @if ($row['category'] === 'regression')
-                                        <span class="bg-warn/15 px-2 py-0.5 text-[11px] font-medium text-warn">New Regression</span>
-                                    @elseif ($row['category'] === 'fixed')
-                                        <span class="bg-fix-soft px-2 py-0.5 text-[11px] font-medium text-fix">Fixed</span>
-                                    @elseif ($row['category'] === 'persistent')
-                                        <span class="bg-bug-soft px-2 py-0.5 text-[11px] font-medium text-bug">Persistent Baseline</span>
-                                    @else
-                                        <span class="text-muted">Unchanged</span>
-                                    @endif
+                                <td class="px-2.5 py-1.5 text-right font-mono tabular-nums {{ $row['target_failed'] > 0 ? 'font-semibold text-bug' : 'text-fix' }}">
+                                    {{ $row['target_failed'] }}
+                                </td>
+                                <td class="px-2.5 py-1.5 font-mono {{ $changeClass }}">
+                                    {{ $changeLabel }}
+                                </td>
+                                <td class="px-2.5 py-1.5 font-medium {{ $statusClass }}">
+                                    {{ $statusLabel }}
                                 </td>
                             </tr>
                         @endforeach

@@ -91,7 +91,56 @@ trait BuildsTrelloCards
                     'avatarUrl' => 'https://trello-members.s3.amazonaws.com/qa.png',
                 ],
             ],
+            'customFields' => [
+                [
+                    'id' => 'typefieldaaaaaaaaaaaaaaaa',
+                    'name' => 'Type',
+                    'type' => 'list',
+                    'options' => [
+                        [
+                            'id' => 'typeoptmarketplacesaaaaaa',
+                            'value' => ['text' => 'Marketplaces'],
+                        ],
+                        [
+                            'id' => 'typeoptfrontendaaaaaaaaaa',
+                            'value' => ['text' => 'PS & SWP: Frontend'],
+                        ],
+                        [
+                            'id' => 'typeoptbackendaaaaaaaaaaa',
+                            'value' => ['text' => 'PS & SWP: Back-end'],
+                        ],
+                        [
+                            'id' => 'typeoptgogreenaaaaaaaaaa',
+                            'value' => ['text' => 'GO Green'],
+                        ],
+                        [
+                            'id' => 'typeoptbugsurgentaaaaaaaa',
+                            'value' => ['text' => 'Bugs / Urgent'],
+                        ],
+                    ],
+                ],
+            ],
             'cards' => $cards,
         ];
+    }
+
+    /**
+     * @param  list<array{name: string, color: string|null}>  $labels
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    protected function trelloProjectCard(
+        string $id,
+        string $name,
+        string $typeOptionId = 'typeoptbackendaaaaaaaaaaa',
+        array $labels = [],
+        array $extra = [],
+    ): array {
+        return $this->trelloCard($id, $name, $labels, array_merge([
+            'customFieldItems' => [[
+                'idCustomField' => 'typefieldaaaaaaaaaaaaaaaa',
+                'idValue' => $typeOptionId,
+            ]],
+        ], $extra));
     }
 }

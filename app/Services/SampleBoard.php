@@ -261,6 +261,38 @@ The board now keeps the last successful schedule on screen and shows a banner wi
 MD,
                 activity: now()->subHours(10)->toIso8601String(),
             ),
+            $this->card(
+                id: 'sample-freight-matrix',
+                name: 'Publish the freight matrix for Q1 lanes',
+                kind: null,
+                listId: 'sample-progress',
+                listName: 'In progress',
+                due: now()->addDays(5)->toIso8601String(),
+                members: [
+                    ['name' => 'Ops', 'username' => 'ops', 'avatar' => null],
+                ],
+                labels: ['Pricing'],
+                projectType: 'PS & SWP: Back-end',
+                description: <<<'MD'
+Build and publish the Q1 freight matrix for the Midwest lanes so sales can quote without pinging dispatch.
+MD,
+                activity: now()->subHours(3)->toIso8601String(),
+            ),
+            $this->card(
+                id: 'sample-onboarding-kit',
+                name: 'Finish the contractor onboarding kit',
+                kind: null,
+                listId: 'sample-triage',
+                listName: 'Triage',
+                due: now()->subDays(2)->toIso8601String(),
+                members: [],
+                labels: ['Docs'],
+                projectType: 'GO Green',
+                description: <<<'MD'
+Assemble the contractor onboarding packet: W-9, insurance checklist, and portal access steps.
+MD,
+                activity: now()->subDay()->toIso8601String(),
+            ),
         ];
 
         $boardLists = $this->boardLists();
@@ -294,7 +326,7 @@ MD,
     private function card(
         string $id,
         string $name,
-        string $kind,
+        ?string $kind,
         string $listId,
         string $listName,
         string $description,
@@ -307,6 +339,7 @@ MD,
         array $attachments = [],
         array $labels = [],
         ?string $createdAt = null,
+        ?string $projectType = null,
     ): array {
         $done = 0;
         $total = 0;
@@ -321,12 +354,26 @@ MD,
             }
         }
 
-        $kindLabel = $kind === 'bug' ? 'Bug' : 'Bugfix';
-        $labelRows = [[
-            'name' => $kindLabel,
-            'kind' => $kind,
-            'color' => $kind === 'bug' ? 'red' : 'green',
-        ]];
+        $labelRows = [];
+
+        if ($kind !== null) {
+            $kindLabel = match ($kind) {
+                'bug' => 'Bug',
+                'bugfix' => 'Bugfix',
+                'task' => 'Task',
+                default => ucfirst($kind),
+            };
+            $labelRows[] = [
+                'name' => $kindLabel,
+                'kind' => $kind,
+                'color' => match ($kind) {
+                    'bug' => 'red',
+                    'bugfix' => 'green',
+                    'task' => 'blue',
+                    default => null,
+                },
+            ];
+        }
 
         foreach ($labels as $label) {
             $labelRows[] = [
@@ -350,7 +397,8 @@ MD,
             'list_index' => 0,
             'list_total' => 0,
             'board_lists' => [],
-            'kinds' => [$kind],
+            'kinds' => $kind !== null ? [$kind] : [],
+            'project_type' => $projectType,
             'labels' => $labelRows,
             'due' => $due,
             'due_complete' => $dueComplete,

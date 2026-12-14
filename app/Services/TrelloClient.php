@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\CardKind;
 use App\Exceptions\TrelloException;
+use App\ProjectType;
 use App\Support\CardCreatedAt;
 use App\Support\CardMarkdown;
 use App\Support\SafeUrl;
@@ -56,11 +57,14 @@ class TrelloClient
             'card_attachments' => 'true',
             'card_attachment_fields' => 'name,url',
             'card_checklists' => 'all',
+            'customFields' => 'true',
+            'card_customFieldItems' => 'true',
         ]);
 
         $boardLists = $this->orderedLists($payload['lists'] ?? []);
         $positions = $this->listPositions($payload['cards'] ?? []);
-        $snapshot = $this->snapshot($this->cardsFromBoard($payload, $boardLists, $positions), true);
+        $customFields = $this->customFieldIndex($payload['customFields'] ?? []);
+        $snapshot = $this->snapshot($this->cardsFromBoard($payload, $boardLists, $positions, $customFields), true);
         $name = trim((string) ($payload['name'] ?? ''));
         $snapshot['board_name'] = $name !== '' ? $name : 'Trello board';
         $snapshot['board_url'] = SafeUrl::trelloCard(is_string($payload['url'] ?? null) ? $payload['url'] : null);
@@ -138,9 +142,19 @@ class TrelloClient
             'actions' => 'commentCard',
             'action_memberCreator_fields' => 'fullName,username',
             'action_limit' => '20',
+            'customFieldItems' => 'true',
         ]);
 
-        $card = $this->normalize($payload);
+        $boardId = (string) ($payload['idBoard'] ?? '');
+        $customFields = [];
+
+        if (preg_match('/^[a-f0-9]{8,24}$/i', $boardId) === 1) {
+            $customFields = $this->customFieldIndex(
+                $this->request('boards/'.$boardId.'/customFields', []),
+            );
+        }
+
+        $card = $this->normalize($payload, null, null, [], $customFields);
 
         if ($card === null || strtolower((string) $card['board_id']) !== $target) {
             return null;
@@ -189,9 +203,10 @@ class TrelloClient
      * @param  array<string, mixed>  $payload
      * @param  list<array{id: string, name: string}>  $boardLists
      * @param  array<string, array{index: int, total: int}>  $positions
+     * @param  array<string, array{name: string, options: array<string, string>}>  $customFields
      * @return list<array<string, mixed>>
      */
-    private function cardsFromBoard(array $payload, array $boardLists, array $positions): array
+    private function cardsFromBoard(array $payload, array $boardLists, array $positions, array $customFields = []): array
     {
         $lists = [];
 
@@ -217,7 +232,13 @@ class TrelloClient
             }
 
             $list = $lists[(string) ($card['idList'] ?? '')] ?? null;
-            $normalized = $this->normalize($card, $payload, is_array($list) ? $list : null, $members);
+            $normalized = $this->normalize(
+                $card,
+                $payload,
+                is_array($list) ? $list : null,
+                $members,
+                $customFields,
+            );
 
             if ($normalized === null) {
                 continue;
@@ -231,6 +252,47 @@ class TrelloClient
         }
 
         return $cards;
+    }
+
+    /**
+     * @return array<string, array{name: string, options: array<string, string>}>
+     */
+    private function customFieldIndex(mixed $fields): array
+    {
+        if (! is_array($fields)) {
+            return [];
+        }
+
+        $index = [];
+
+        foreach ($fields as $field) {
+            if (! is_array($field) || ! isset($field['id'])) {
+                continue;
+            }
+
+            $options = [];
+
+            foreach ($field['options'] ?? [] as $option) {
+                if (! is_array($option) || ! isset($option['id'])) {
+                    continue;
+                }
+
+                $text = trim((string) ($option['value']['text'] ?? $option['text'] ?? ''));
+
+                if ($text === '') {
+                    continue;
+                }
+
+                $options[(string) $option['id']] = $text;
+            }
+
+            $index[(string) $field['id']] = [
+                'name' => trim((string) ($field['name'] ?? '')),
+                'options' => $options,
+            ];
+        }
+
+        return $index;
     }
 
     /**
@@ -365,10 +427,16 @@ class TrelloClient
      * @param  array<string, mixed>|null  $board
      * @param  array<string, mixed>|null  $list
      * @param  array<string, array<string, mixed>>  $membersById
+     * @param  array<string, array{name: string, options: array<string, string>}>  $customFields
      * @return array<string, mixed>|null
      */
-    private function normalize(array $card, ?array $board = null, ?array $list = null, array $membersById = []): ?array
-    {
+    private function normalize(
+        array $card,
+        ?array $board = null,
+        ?array $list = null,
+        array $membersById = [],
+        array $customFields = [],
+    ): ?array {
         $id = (string) ($card['id'] ?? '');
 
         if (preg_match('/^[a-f0-9]{8,24}$/i', $id) !== 1 || ($card['closed'] ?? false) === true) {
@@ -401,7 +469,9 @@ class TrelloClient
             ];
         }
 
-        if ($kinds === []) {
+        $projectType = $this->resolveProjectType($card, $customFields);
+
+        if ($kinds === [] && $projectType === null) {
             return null;
         }
 
@@ -434,6 +504,7 @@ class TrelloClient
             'list_total' => 0,
             'board_lists' => [],
             'kinds' => array_values($kinds),
+            'project_type' => $projectType,
             'labels' => $labels,
             'due' => $due,
             'due_complete' => $dueComplete,
@@ -449,6 +520,45 @@ class TrelloClient
             'checklist_done' => $checklistDone,
             'checklist_total' => $checklistTotal,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $card
+     * @param  array<string, array{name: string, options: array<string, string>}>  $customFields
+     */
+    private function resolveProjectType(array $card, array $customFields): ?string
+    {
+        $direct = $card['project_type'] ?? null;
+
+        if (is_string($direct) && ProjectType::tryFromLabel($direct) !== null) {
+            return ProjectType::tryFromLabel($direct)?->value;
+        }
+
+        foreach ($card['customFieldItems'] ?? [] as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $fieldId = (string) ($item['idCustomField'] ?? '');
+            $field = $customFields[$fieldId] ?? null;
+
+            if ($field === null || strcasecmp($field['name'], 'Type') !== 0) {
+                continue;
+            }
+
+            $optionId = is_string($item['idValue'] ?? null) ? $item['idValue'] : '';
+            $text = $optionId !== ''
+                ? ($field['options'][$optionId] ?? '')
+                : trim((string) ($item['value']['text'] ?? ''));
+
+            $matched = ProjectType::tryFromLabel($text);
+
+            if ($matched !== null) {
+                return $matched->value;
+            }
+        }
+
+        return null;
     }
 
     /**

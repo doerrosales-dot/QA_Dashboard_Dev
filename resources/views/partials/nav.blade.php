@@ -1,11 +1,23 @@
+@php
+    $fromProjects = request()->routeIs('projects.*')
+        || (request()->routeIs('cards.show') && request()->query('from') === 'projects');
+    $fromBugs = request()->routeIs('cards.*') && ! $fromProjects;
+@endphp
 <nav class="border-t border-line bg-panel/60" aria-label="Primary navigation">
     <div class="mx-auto flex max-w-6xl items-center gap-6 px-4 sm:px-6">
         <a
             href="{{ route('cards.index', absolute: false) }}"
-            @if (request()->routeIs('cards.*')) aria-current="page" @endif
-            class="-mb-px border-b-2 py-3 text-sm font-medium transition {{ request()->routeIs('cards.*') ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink' }}"
+            @if ($fromBugs) aria-current="page" @endif
+            class="-mb-px border-b-2 py-3 text-sm font-medium transition {{ $fromBugs ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink' }}"
         >
             Bug List
+        </a>
+        <a
+            href="{{ route('projects.index', absolute: false) }}"
+            @if ($fromProjects) aria-current="page" @endif
+            class="-mb-px border-b-2 py-3 text-sm font-medium transition {{ $fromProjects ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink' }}"
+        >
+            Project List
         </a>
         <a
             href="{{ route('documents.index', absolute: false) }}"

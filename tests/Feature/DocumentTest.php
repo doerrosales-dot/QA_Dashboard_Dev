@@ -18,6 +18,7 @@ class DocumentTest extends TestCase
             ->assertOk()
             ->assertSee('aria-label="Primary navigation"', false)
             ->assertSee('Bug List')
+            ->assertSee('Project List')
             ->assertSee('Documents');
 
         $this->get('/documents')

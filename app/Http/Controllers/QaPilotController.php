@@ -1074,6 +1074,23 @@ class QaPilotController extends Controller
             ];
         }
 
+        $categoryOrder = [
+            'regression' => 0,
+            'fixed' => 1,
+            'persistent' => 2,
+            'unchanged' => 3,
+        ];
+
+        usort($suiteRows, function (array $left, array $right) use ($categoryOrder): int {
+            $byCategory = ($categoryOrder[$left['category']] ?? 99) <=> ($categoryOrder[$right['category']] ?? 99);
+
+            if ($byCategory !== 0) {
+                return $byCategory;
+            }
+
+            return abs($right['delta_failed']) <=> abs($left['delta_failed']);
+        });
+
         $baselineDefects = $defects
             ->where('status', '!=', 'Verified Closed')
             ->where('cloudflare_flagged', false)

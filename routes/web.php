@@ -6,6 +6,7 @@ use App\Http\Controllers\CardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ErrorDiagnosticsController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\QaPilotController;
 use App\Http\Controllers\SavedTriageController;
 use App\Http\Controllers\SyncController;
@@ -22,6 +23,7 @@ Route::post('/logout', [LoginController::class, 'destroy'])
 
 Route::middleware(['throttle:desk', 'auth.desk'])->group(function () {
     Route::get('/', [CardController::class, 'index'])->name('cards.index');
+    Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::get('/cards/{card}', [CardController::class, 'show'])
         ->where('card', '[A-Za-z0-9_-]{1,64}')
         ->name('cards.show');

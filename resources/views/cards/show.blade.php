@@ -10,6 +10,8 @@
         'filters' => $filters,
         'card' => $card,
         'boardName' => is_array($card) ? ($card['board_name'] ?? null) : null,
+        'deskCopy' => $deskCopy ?? null,
+        'syncReturn' => $syncReturn ?? 'cards',
     ])
 
     <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
@@ -20,7 +22,9 @@
         ])
 
         <p>
-            <a href="{{ route('cards.index', $filters->query(), false) }}" class="text-sm text-muted underline underline-offset-4">Back to the desk</a>
+            <a href="{{ route($filters->indexRoute(), $filters->query(), false) }}" class="text-sm text-muted underline underline-offset-4">
+                {{ $filters->scope === 'projects' ? 'Back to project list' : 'Back to the desk' }}
+            </a>
         </p>
 
         @if ($card)
@@ -28,10 +32,28 @@
                 <div class="flex flex-col gap-3">
                     <div class="flex flex-wrap items-center gap-2">
                         @foreach ($card['kinds'] as $kind)
-                            <span class="px-2 py-0.5 text-xs font-medium uppercase tracking-[0.14em] {{ $kind === 'bug' ? 'bg-bug-soft text-bug' : 'bg-fix-soft text-fix' }}">
-                                {{ $kind === 'bug' ? 'Bug' : 'Bugfix' }}
+                            @php
+                                $kindClass = match ($kind) {
+                                    'bug' => 'bg-bug-soft text-bug',
+                                    'bugfix' => 'bg-fix-soft text-fix',
+                                    default => 'border border-line bg-paper text-ink',
+                                };
+                                $kindLabel = match ($kind) {
+                                    'bug' => 'Bug',
+                                    'bugfix' => 'Bugfix',
+                                    'task' => 'Task',
+                                    default => ucfirst((string) $kind),
+                                };
+                            @endphp
+                            <span class="px-2 py-0.5 text-xs font-medium uppercase tracking-[0.14em] {{ $kindClass }}">
+                                {{ $kindLabel }}
                             </span>
                         @endforeach
+                        @if (! empty($card['project_type']))
+                            <span class="border border-line bg-paper px-2 py-0.5 text-xs font-medium text-ink">
+                                {{ $card['project_type'] }}
+                            </span>
+                        @endif
                         <p class="text-xs text-muted">{{ $card['board_name'] }}</p>
                     </div>
                     <h1 class="font-serif text-4xl leading-tight tracking-tight">{{ $card['name'] }}</h1>

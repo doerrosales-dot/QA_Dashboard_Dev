@@ -15,24 +15,51 @@ class CardFilter
         public string $sort = 'activity',
         public string $due = 'any',
         public string $period = 'day',
+        public string $scope = 'bugs',
     ) {}
 
-    public static function fromRequest(Request $request): self
+    public static function fromRequest(Request $request, string $scope = 'bugs'): self
     {
         $tag = $request->string('tag')->toString();
         $sort = $request->string('sort')->toString();
         $due = $request->string('due')->toString();
         $period = $request->string('period')->toString();
+        $scope = in_array($scope, ['bugs', 'projects'], true) ? $scope : 'bugs';
 
         return new self(
-            tag: in_array($tag, ['bug', 'bugfix'], true) ? $tag : 'all',
+            tag: $scope === 'bugs' && in_array($tag, ['bug', 'bugfix'], true) ? $tag : 'all',
             board: self::identifier($request->string('board')->toString()),
             list: self::identifier($request->string('list')->toString()),
             q: Str::of($request->string('q')->toString())->squish()->limit(120, '')->toString(),
             sort: in_array($sort, ['activity', 'due', 'name'], true) ? $sort : 'activity',
             due: in_array($due, ['overdue', 'upcoming', 'none', 'met'], true) ? $due : 'any',
             period: in_array($period, BugTrend::PERIODS, true) ? $period : 'day',
+            scope: $scope,
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $card
+     */
+    public static function isBugCard(array $card): bool
+    {
+        $kinds = $card['kinds'] ?? [];
+
+        return in_array('bug', $kinds, true) || in_array('bugfix', $kinds, true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $card
+     */
+    public static function isProjectCard(array $card): bool
+    {
+        if (self::isBugCard($card)) {
+            return false;
+        }
+
+        $projectType = $card['project_type'] ?? null;
+
+        return is_string($projectType) && $projectType !== '';
     }
 
     /**
@@ -79,6 +106,23 @@ class CardFilter
     public function isActive(): bool
     {
         return $this->query() !== [];
+    }
+
+    public function indexRoute(): string
+    {
+        return $this->scope === 'projects' ? 'projects.index' : 'cards.index';
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $cards
+     * @return list<array<string, mixed>>
+     */
+    public function scopeCards(array $cards): array
+    {
+        return array_values(array_filter(
+            $cards,
+            fn (array $card): bool => $this->matchesScope($card),
+        ));
     }
 
     /**
@@ -143,8 +187,22 @@ class CardFilter
     /**
      * @param  array<string, mixed>  $card
      */
+    private function matchesScope(array $card): bool
+    {
+        return $this->scope === 'projects'
+            ? self::isProjectCard($card)
+            : self::isBugCard($card);
+    }
+
+    /**
+     * @param  array<string, mixed>  $card
+     */
     private function matches(array $card): bool
     {
+        if (! $this->matchesScope($card)) {
+            return false;
+        }
+
         if ($this->tag === 'bug' && ! in_array('bug', $card['kinds'], true)) {
             return false;
         }
@@ -194,6 +252,7 @@ class CardFilter
             $card['description'],
             $card['board_name'],
             $card['list_name'],
+            $card['project_type'] ?? '',
         ];
 
         foreach ($card['members'] as $member) {

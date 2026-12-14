@@ -21,8 +21,12 @@ class SyncController extends Controller
 
         $board->forget();
 
+        $message = $request->validated('return') === 'projects'
+            ? 'Synced. Fresh project cards (by Type) are loading from the board.'
+            : 'Synced. Fresh bug and bugfix cards are loading from the board.';
+
         return redirect()
             ->to($request->nextUrl())
-            ->with('status', 'Synced. Fresh bug and bugfix cards are loading from the board.');
+            ->with('status', $message);
     }
 }
