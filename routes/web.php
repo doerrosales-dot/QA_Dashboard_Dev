@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BugReportController;
 use App\Http\Controllers\CardCommentController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\DocumentController;
@@ -59,4 +60,18 @@ Route::middleware(['throttle:desk', 'auth.desk'])->group(function () {
 
     Route::get('/error-diagnostics', [ErrorDiagnosticsController::class, 'index'])->name('diagnostics.index');
     Route::get('/saved-triages', [SavedTriageController::class, 'index'])->name('triages.index');
+
+    Route::get('/bug-reports', [BugReportController::class, 'index'])->name('bug-reports.index');
+    Route::post('/bug-reports', [BugReportController::class, 'store'])->name('bug-reports.store');
+    Route::post('/bug-reports/send', [BugReportController::class, 'send'])->name('bug-reports.send');
+    Route::post('/bug-reports/recipients', [BugReportController::class, 'storeRecipient'])->name('bug-reports.recipients.store');
+    Route::delete('/bug-reports/recipients/{recipient}', [BugReportController::class, 'destroyRecipient'])
+        ->whereNumber('recipient')
+        ->name('bug-reports.recipients.destroy');
+    Route::patch('/bug-reports/{bugReport}', [BugReportController::class, 'update'])
+        ->whereNumber('bugReport')
+        ->name('bug-reports.update');
+    Route::delete('/bug-reports/{bugReport}', [BugReportController::class, 'destroy'])
+        ->whereNumber('bugReport')
+        ->name('bug-reports.destroy');
 });

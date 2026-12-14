@@ -35,5 +35,12 @@
         >
             Saved Triages
         </a>
+        <a
+            href="{{ route('bug-reports.index', absolute: false) }}"
+            @if (request()->routeIs('bug-reports.*')) aria-current="page" @endif
+            class="-mb-px border-b-2 py-3 text-sm font-medium transition {{ request()->routeIs('bug-reports.*') ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink' }}"
+        >
+            Bug Reports
+        </a>
     </div>
 </nav>
