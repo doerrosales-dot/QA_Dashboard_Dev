@@ -24,7 +24,7 @@
                 </tr>
                 <tr>
                     <td class="py-2.5 pr-4 font-medium text-ink">2. Automated Deploy-Check</td>
-                    <td class="py-2.5 pr-4 text-muted">7 suites (~599 assertions): Login, Registration, Search, Category, Checkout, Orders, Navigation</td>
+                    <td class="py-2.5 pr-4 text-muted">7 suites ({{ \App\Services\QaDeployCheckPlan::assertionLabel() }} + edge cases): Login, Registration, Search, Category, Checkout, Orders, Navigation</td>
                     <td class="py-2.5 pr-4 font-mono text-xs text-muted">scripts/qa-deploy-check.ts</td>
                     <td class="py-2.5 text-muted">Pre-deploy (Dev) &amp; Post-deploy (Live)</td>
                 </tr>

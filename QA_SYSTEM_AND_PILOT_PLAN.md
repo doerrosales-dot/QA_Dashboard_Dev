@@ -20,7 +20,7 @@ The live operator surface for this plan is the **QA System Pilot** module in the
 
 | In scope | Out of scope |
 | :--- | :--- |
-| Deploy-check suites (~599 assertions) across Local, Dev, and Live | Full load / performance testing |
+| Deploy-check suites (~681 assertions + edge cases) across Local, Dev, and Live | Full load / performance testing |
 | Playwright live smoke & link crawl | Penetration testing |
 | ChunkLoadError / asset integrity & SEO redirect checks | Vendor payment-processor certification |
 | Defect triage, SLA, diagnostics, and copy-ready Trello reports | Automatic Trello card creation |
@@ -62,14 +62,14 @@ Cloudflare Turnstile challenges (`HTTP 403` / `cf-mitigated: challenge`) on head
 | Layer | Scope | Tooling / Scripts | Cadence |
 | :--- | :--- | :--- | :--- |
 | **1. Static & Unit** | Type safety, linting, buy-box/pricing helpers | TypeScript, ESLint, Vitest | Every PR / commit |
-| **2. Automated Deploy-Check** | 7 suites (~599 assertions): Login, Registration, Search, Category, Checkout, Orders, Navigation | `scripts/qa-deploy-check.ts` / `pnpm run test:deploy` | Pre-deploy (Dev) & post-deploy (Live) |
+| **2. Automated Deploy-Check** | 7 suites (~681 assertions + edge cases): Login, Registration, Search, Category, Checkout, Orders, Navigation | `scripts/qa-deploy-check.ts` / `pnpm run test:deploy` | Pre-deploy (Dev) & post-deploy (Live) |
 | **3. Playwright E2E Smoke** | HTTP health, ChunkLoadError, soft-404s, header/nav/footer crawl | `e2e/smoke/site-pages.spec.ts` / `pnpm run test:e2e:live` | Post-deploy & daily |
 | **4. Automated Reporting** | Post-Deployment PDF + Failed Tests PDF + Trello summary | `scripts/compile-failed-tests-pdf.ts` / Dashboard PDF builders | After every deploy-check |
 | **5. Manual Exploratory Sign-Off** | Worldpay, Stripe wallets, Express Checkout, freight liftgate, Cloudflare sessions | Real browser + `docs/STORE_BUSINESS_LOGIC.md` | Every production release |
 
 ### 5.1 Core functional suites (Layer 2)
 
-Target aggregate pass rate **≥ 99.0%** across approximately **599** assertions.
+Target aggregate pass rate **≥ 99.0%** across approximately **681** assertions (including expanded edge cases).
 
 1. Login  
 2. Registration  

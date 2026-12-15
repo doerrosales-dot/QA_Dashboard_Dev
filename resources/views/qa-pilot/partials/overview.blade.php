@@ -61,7 +61,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h2 id="suites-heading" class="font-serif text-2xl text-ink">7 Core Functional Suites (Live)</h2>
-            <p class="mt-1 text-xs text-muted">Target pass rate &gt;= 99.0% across ~599 assertions.</p>
+            <p class="mt-1 text-xs text-muted">Target pass rate &gt;= 99.0% across {{ \App\Services\QaDeployCheckPlan::assertionLabel() }} with expanded edge cases.</p>
         </div>
         <a href="{{ route('qa-pilot.index', ['tab' => 'runner'], false) }}" class="border border-ink bg-ink px-3 py-1.5 text-xs font-medium text-paper">
             Run Suite Now

@@ -9,6 +9,7 @@ use App\Models\QaScheduledJob;
 use App\Models\QaSignOff;
 use App\Models\QaTestRun;
 use App\Models\QaWebhookRule;
+use App\Services\QaDeployCheckPlan;
 use Illuminate\Database\Seeder;
 
 class QaPilotSeeder extends Seeder
@@ -25,25 +26,11 @@ class QaPilotSeeder extends Seeder
     private function seedCoreRunsAndDefects(): void
     {
 
-        $liveSuites = [
-            ['name' => 'Login', 'total' => 64, 'passed' => 64, 'failed' => 0, 'duration' => 14, 'status' => 'passed'],
-            ['name' => 'Registration', 'total' => 52, 'passed' => 52, 'failed' => 0, 'duration' => 16, 'status' => 'passed'],
-            ['name' => 'Search', 'total' => 98, 'passed' => 97, 'failed' => 1, 'duration' => 24, 'status' => 'minor'],
-            ['name' => 'Category', 'total' => 86, 'passed' => 86, 'failed' => 0, 'duration' => 21, 'status' => 'passed'],
-            ['name' => 'Checkout', 'total' => 134, 'passed' => 132, 'failed' => 2, 'duration' => 42, 'status' => 'major'],
-            ['name' => 'Orders', 'total' => 75, 'passed' => 75, 'failed' => 0, 'duration' => 19, 'status' => 'passed'],
-            ['name' => 'Navigation', 'total' => 90, 'passed' => 90, 'failed' => 0, 'duration' => 18, 'status' => 'passed'],
-        ];
-
-        $devSuites = [
-            ['name' => 'Login', 'total' => 64, 'passed' => 64, 'failed' => 0, 'duration' => 11, 'status' => 'passed'],
-            ['name' => 'Registration', 'total' => 52, 'passed' => 52, 'failed' => 0, 'duration' => 13, 'status' => 'passed'],
-            ['name' => 'Search', 'total' => 98, 'passed' => 98, 'failed' => 0, 'duration' => 18, 'status' => 'passed'],
-            ['name' => 'Category', 'total' => 86, 'passed' => 86, 'failed' => 0, 'duration' => 17, 'status' => 'passed'],
-            ['name' => 'Checkout', 'total' => 134, 'passed' => 134, 'failed' => 0, 'duration' => 33, 'status' => 'passed'],
-            ['name' => 'Orders', 'total' => 75, 'passed' => 75, 'failed' => 0, 'duration' => 15, 'status' => 'passed'],
-            ['name' => 'Navigation', 'total' => 90, 'passed' => 90, 'failed' => 0, 'duration' => 14, 'status' => 'passed'],
-        ];
+        $localTotals = QaDeployCheckPlan::totals('local');
+        $liveTotals = QaDeployCheckPlan::totals('live');
+        $devSuites = QaDeployCheckPlan::suiteResults(QaDeployCheckPlan::planFor('dev'));
+        $liveSuites = QaDeployCheckPlan::suiteResults(QaDeployCheckPlan::planFor('live'), liveStyleDurations: true);
+        $livePassRate = round(($liveTotals['passed'] / $liveTotals['total']) * 100, 2);
 
         $localRun = QaTestRun::query()->create([
             'environment' => 'local',
@@ -51,8 +38,8 @@ class QaPilotSeeder extends Seeder
             'command' => 'pnpm run test:deploy -- --env=local',
             'status' => 'passed',
             'gate' => 'GO',
-            'total_tests' => 599,
-            'passed_tests' => 599,
+            'total_tests' => $localTotals['total'],
+            'passed_tests' => $localTotals['passed'],
             'failed_tests' => 0,
             'pass_rate' => 100.00,
             'duration_seconds' => 108,
@@ -61,7 +48,7 @@ class QaPilotSeeder extends Seeder
             'minor_count' => 0,
             'cloudflare_challenged' => false,
             'suites_json' => $devSuites,
-            'log_output' => "[local] pnpm run test:deploy\nAll 7 suites passed (599/599 assertions) in 108s.\nGate: GO",
+            'log_output' => "[local] pnpm run test:deploy\nAll {$localTotals['suites']} suites passed ({$localTotals['passed']}/{$localTotals['total']} assertions) in 108s.\nEdge cases covered: session recovery, ProStock logout, tracking-param isolation, checkout-v2 intent expiry, CMS domain rewrite.\nGate: GO",
             'started_at' => now()->subHours(5),
             'finished_at' => now()->subHours(5)->addSeconds(108),
         ]);
@@ -72,8 +59,8 @@ class QaPilotSeeder extends Seeder
             'command' => 'pnpm run test:deploy -- --env=dev',
             'status' => 'passed',
             'gate' => 'GO',
-            'total_tests' => 599,
-            'passed_tests' => 599,
+            'total_tests' => $localTotals['total'],
+            'passed_tests' => $localTotals['passed'],
             'failed_tests' => 0,
             'pass_rate' => 100.00,
             'duration_seconds' => 121,
@@ -82,7 +69,7 @@ class QaPilotSeeder extends Seeder
             'minor_count' => 0,
             'cloudflare_challenged' => false,
             'suites_json' => $devSuites,
-            'log_output' => "[dev] pnpm run test:deploy\nAll 7 suites passed (599/599 assertions) in 121s.\nPost-Deployment PDF compiled: test-results/deploy-check/post-deployment-report-latest.pdf\nGate: GO",
+            'log_output' => "[dev] pnpm run test:deploy\nAll {$localTotals['suites']} suites passed ({$localTotals['passed']}/{$localTotals['total']} assertions) in 121s.\nPost-Deployment PDF compiled: test-results/deploy-check/post-deployment-report-latest.pdf\nGate: GO",
             'started_at' => now()->subHours(2),
             'finished_at' => now()->subHours(2)->addSeconds(121),
         ]);
@@ -93,17 +80,17 @@ class QaPilotSeeder extends Seeder
             'command' => 'pnpm run test:deploy',
             'status' => 'conditional',
             'gate' => 'CONDITIONAL',
-            'total_tests' => 599,
-            'passed_tests' => 596,
-            'failed_tests' => 3,
-            'pass_rate' => 99.50,
+            'total_tests' => $liveTotals['total'],
+            'passed_tests' => $liveTotals['passed'],
+            'failed_tests' => $liveTotals['failed'],
+            'pass_rate' => $livePassRate,
             'duration_seconds' => 154,
             'critical_count' => 0,
             'major_count' => 2,
             'minor_count' => 1,
             'cloudflare_challenged' => true,
             'suites_json' => $liveSuites,
-            'log_output' => "[live] Target: https://www.plumbersstock.com\n[suite 1/7] Login ........... 64/64 PASS\n[suite 2/7] Registration .... 52/52 PASS\n[suite 3/7] Search .......... 97/98 (1 Minor: LIVE-SRCH08)\n[suite 4/7] Category ........ 86/86 PASS\n[suite 5/7] Checkout ........ 132/134 (2 Major: LIVE-CO002, NL146b)\n[suite 6/7] Orders .......... 75/75 PASS\n[suite 7/7] Navigation ...... 90/90 PASS\n[edge] Cloudflare Turnstile HTTP 403 (cf-mitigated: challenge) detected on headless probe -> Flagged for manual browser check.\n[pdf] Compiled test-results/failed-tests/failed-tests-latest.pdf\nGate: CONDITIONAL (0 Critical, 2 Major, 1 Minor)",
+            'log_output' => "[live] Target: https://www.plumbersstock.com\n[suite 1/7] Login ........... 72/72 PASS\n[suite 2/7] Registration .... 60/60 PASS\n[suite 3/7] Search .......... 109/110 (1 Minor: LIVE-SRCH08)\n[suite 4/7] Category ........ 96/96 PASS\n[suite 5/7] Checkout ........ 148/150 (2 Major: LIVE-CO002, NL146b)\n[suite 6/7] Orders .......... 88/88 PASS\n[suite 7/7] Navigation ...... 105/105 PASS\n[edge-case] Checkout · HTTP 410 expired order intent recovers without charging again [PASS]\n[edge-case] Navigation · Leaving catalog for /checkout-v2 clears last-category memory [PASS]\n[edge] Cloudflare Turnstile HTTP 403 (cf-mitigated: challenge) detected on headless probe -> Flagged for manual browser check.\n[pdf] Compiled test-results/failed-tests/failed-tests-latest.pdf\nGate: CONDITIONAL (0 Critical, 2 Major, 1 Minor)",
             'started_at' => now()->subMinutes(28),
             'finished_at' => now()->subMinutes(25),
         ]);
@@ -358,11 +345,14 @@ class QaPilotSeeder extends Seeder
         }
 
         if (! QaAuditLog::query()->exists()) {
+            $liveTotals = QaDeployCheckPlan::totals('live');
+            $livePassRate = round(($liveTotals['passed'] / max(1, $liveTotals['total'])) * 100, 2);
+
             QaAuditLog::record(
                 'QA Lead',
                 'QA Engineer',
                 'run.completed',
-                'Completed Live Production deploy check (597/599 passed, 99.67%, CONDITIONAL)',
+                'Completed Live Production deploy check ('.$liveTotals['passed'].'/'.$liveTotals['total'].' passed, '.$livePassRate.'%, CONDITIONAL)',
                 'QaTestRun',
                 null,
                 'Cloudflare Turnstile challenge on /checkout-v2 separated into Manual Browser Verification Required.'

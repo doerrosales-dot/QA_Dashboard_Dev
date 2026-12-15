@@ -9,6 +9,7 @@ use App\Models\QaScheduledJob;
 use App\Models\QaSignOff;
 use App\Models\QaTestRun;
 use App\Models\QaWebhookRule;
+use App\Services\QaDeployCheckPlan;
 use App\Services\SimplePdfBuilder;
 use Database\Seeders\QaPilotSeeder;
 use Illuminate\Contracts\View\View;
@@ -185,7 +186,7 @@ class QaPilotController extends Controller
         return response()->stream(function () use ($env, $runner, $cacheMode, $command, $targetUrl): void {
             $send = function (string $event, array $payload): void {
                 echo "event: {$event}\n";
-                echo 'data: '.json_encode($payload, JSON_UNESCAPED_SLASHES)."\n\n";
+                echo 'data: '.json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n\n";
 
                 if (ob_get_level() > 0) {
                     ob_flush();
@@ -214,28 +215,33 @@ class QaPilotController extends Controller
             $cfChallenged = false;
 
             if ($runner === 'deploy_check') {
-                $plan = [
-                    ['name' => 'Login', 'total' => 64, 'failed' => 0],
-                    ['name' => 'Registration', 'total' => 52, 'failed' => 0],
-                    ['name' => 'Search', 'total' => 98, 'failed' => $env === 'live' ? 1 : 0],
-                    ['name' => 'Category', 'total' => 86, 'failed' => 0],
-                    ['name' => 'Checkout', 'total' => 134, 'failed' => $env === 'live' ? 1 : 0],
-                    ['name' => 'Orders', 'total' => 75, 'failed' => 0],
-                    ['name' => 'Navigation', 'total' => 90, 'failed' => 0],
-                ];
+                $plan = QaDeployCheckPlan::planFor($env);
+                $suiteCount = count($plan);
+                $pauseMicros = app()->runningUnitTests() ? 0 : 80000;
 
                 foreach ($plan as $index => $suite) {
-                    usleep(120000);
+                    if ($pauseMicros > 0) {
+                        usleep($pauseMicros);
+                    }
+
                     $suitePassed = $suite['total'] - $suite['failed'];
                     $total += $suite['total'];
                     $passed += $suitePassed;
                     $failed += $suite['failed'];
 
-                    if ($suite['name'] === 'Checkout' && $suite['failed'] > 0) {
-                        $major += $suite['failed'];
-                    } elseif ($suite['failed'] > 0) {
-                        $minor += $suite['failed'];
+                    foreach ($suite['failures'] as $failure) {
+                        if ($failure['severity'] === 'major') {
+                            $major++;
+                        } elseif ($failure['severity'] === 'critical') {
+                            $critical++;
+                        } else {
+                            $minor++;
+                        }
                     }
+
+                    $hasMajor = collect($suite['failures'])->contains(
+                        fn (array $failure): bool => $failure['severity'] === 'major'
+                    );
 
                     $suites[] = [
                         'name' => $suite['name'],
@@ -243,16 +249,46 @@ class QaPilotController extends Controller
                         'passed' => $suitePassed,
                         'failed' => $suite['failed'],
                         'duration' => 12 + ($index * 3),
-                        'status' => $suite['failed'] === 0 ? 'passed' : ($suite['name'] === 'Checkout' ? 'major' : 'minor'),
+                        'status' => $suite['failed'] === 0 ? 'passed' : ($hasMajor ? 'major' : 'minor'),
                     ];
 
                     $statusText = $suite['failed'] === 0 ? 'PASS' : "{$suite['failed']} FAIL";
-                    $emit(sprintf('[suite %d/7] %-14s %d/%d %s', $index + 1, $suite['name'], $suitePassed, $suite['total'], $statusText));
+                    $emit(sprintf(
+                        '[suite %d/%d] %-14s %d/%d %s',
+                        $index + 1,
+                        $suiteCount,
+                        $suite['name'],
+                        $suitePassed,
+                        $suite['total'],
+                        $statusText
+                    ));
+
+                    foreach (array_slice($suite['cases'], 0, 2) as $case) {
+                        $emit("[case] {$suite['name']} · {$case} [PASS]");
+                    }
+
+                    foreach ($suite['edge_cases'] as $edgeCase) {
+                        $emit("[edge-case] {$suite['name']} · {$edgeCase} [PASS]");
+                    }
+
+                    foreach ($suite['failures'] as $failure) {
+                        $emit(sprintf(
+                            '[fail] %s · %s (%s: %s)',
+                            $suite['name'],
+                            $failure['case'],
+                            strtoupper($failure['severity']),
+                            $failure['code']
+                        ));
+                    }
                 }
 
                 if ($env === 'live') {
                     $cfChallenged = true;
                     $emit('[edge] Cloudflare Turnstile HTTP 403 (cf-mitigated: challenge) observed -> Flagged as Manual Browser Verification Required.');
+                }
+
+                if ($cacheMode === 'no-cache') {
+                    $emit('[edge-case] Deploy check re-ran with Cache-Control: no-cache to catch stale chunk references.');
                 }
             } elseif ($runner === 'playwright_smoke') {
                 usleep(150000);
