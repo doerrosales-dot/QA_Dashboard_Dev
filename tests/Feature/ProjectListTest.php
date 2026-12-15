@@ -55,6 +55,18 @@ class ProjectListTest extends TestCase
                     'Marketplace rollout',
                     typeOptionId: 'typeoptmarketplacesaaaaaa',
                 ),
+                $this->trelloProjectCard(
+                    '999999999999999999999999',
+                    'Blocked marketplace cleanup',
+                    typeOptionId: 'typeoptmarketplacesaaaaaa',
+                    extra: [
+                        'idList' => '444444444444444444444444',
+                        'list' => [
+                            'id' => '444444444444444444444444',
+                            'name' => 'Blocked',
+                        ],
+                    ],
+                ),
                 $this->trelloCard('aaaaaaaaaaaaaaaaaaaaaaaa', 'Urgent only', [], [
                     'customFieldItems' => [[
                         'idCustomField' => 'typefieldaaaaaaaaaaaaaaaa',
@@ -71,14 +83,45 @@ class ProjectListTest extends TestCase
             ->assertDontSee('Button overlaps the total')
             ->assertDontSee('Ship the export')
             ->assertDontSee('Backend bug with project type')
-            ->assertDontSee('Urgent only');
+            ->assertDontSee('Urgent only')
+            ->assertDontSee('Blocked marketplace cleanup');
 
         $this->get('/')
             ->assertOk()
             ->assertSee('Button overlaps the total')
             ->assertSee('Backend bug with project type')
             ->assertDontSee('Launch partner portal')
-            ->assertDontSee('Marketplace rollout');
+            ->assertDontSee('Marketplace rollout')
+            ->assertDontSee('Blocked marketplace cleanup');
+    }
+
+    public function test_project_list_excludes_blocked_list_cards(): void
+    {
+        $this->connectTrello();
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.trello.com/1/boards/*' => Http::response($this->trelloBoard([
+                $this->trelloProjectCard('dddddddddddddddddddddddd', 'Launch partner portal'),
+                $this->trelloProjectCard(
+                    '999999999999999999999999',
+                    'Blocked marketplace cleanup',
+                    typeOptionId: 'typeoptmarketplacesaaaaaa',
+                    extra: [
+                        'idList' => '444444444444444444444444',
+                        'list' => [
+                            'id' => '444444444444444444444444',
+                            'name' => 'Blocked',
+                        ],
+                    ],
+                ),
+            ])),
+        ]);
+
+        $this->get('/projects')
+            ->assertOk()
+            ->assertSee('Launch partner portal')
+            ->assertSee('Cards in the Blocked list are hidden')
+            ->assertDontSee('Blocked marketplace cleanup');
     }
 
     public function test_card_opened_from_project_list_keeps_project_nav_active(): void

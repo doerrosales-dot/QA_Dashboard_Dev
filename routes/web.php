@@ -73,6 +73,17 @@ Route::middleware(['throttle:desk', 'auth.desk'])->group(function () {
     Route::patch('/bug-reports/{bugReport}', [BugReportController::class, 'update'])
         ->whereNumber('bugReport')
         ->name('bug-reports.update');
+    Route::post('/bug-reports/{bugReport}/screenshots', [BugReportController::class, 'storeScreenshots'])
+        ->whereNumber('bugReport')
+        ->name('bug-reports.screenshots.store');
+    Route::get('/bug-reports/{bugReport}/screenshots/{index}', [BugReportController::class, 'showScreenshot'])
+        ->whereNumber('bugReport')
+        ->whereNumber('index')
+        ->name('bug-reports.screenshots.show');
+    Route::delete('/bug-reports/{bugReport}/screenshots/{index}', [BugReportController::class, 'destroyScreenshot'])
+        ->whereNumber('bugReport')
+        ->whereNumber('index')
+        ->name('bug-reports.screenshots.destroy');
     Route::delete('/bug-reports/{bugReport}', [BugReportController::class, 'destroy'])
         ->whereNumber('bugReport')
         ->name('bug-reports.destroy');

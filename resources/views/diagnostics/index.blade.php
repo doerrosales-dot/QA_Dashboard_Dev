@@ -1,6 +1,6 @@
 @extends('layouts.ledger')
 
-@section('title', 'Error Diagnostics — QA Dashboard')
+@section('title', 'Error Diagnostics')
 
 @section('content')
     <header class="border-b border-line">
@@ -50,22 +50,8 @@
         @include('partials.nav')
     </header>
 
-    <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        @if (session('status'))
-            <div class="mb-5 border border-fix/40 bg-fix-soft px-4 py-3 text-sm text-fix" role="status">
-                {{ session('status') }}
-            </div>
-        @endif
-
-        @if ($errors->any())
-            <div class="mb-5 border border-warn/40 bg-warn/10 px-4 py-3 text-sm text-warn" role="alert">
-                <ul class="list-disc pl-5">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
+    <main class="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6">
+        @include('partials.flash')
 
         {{-- Ownership Breakdown --}}
         <section class="border border-line bg-panel px-5 py-5" aria-labelledby="diagnostics-heading">

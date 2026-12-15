@@ -15,7 +15,33 @@ class SavedTriageTest extends TestCase
         $this->get('/saved-triages')
             ->assertOk()
             ->assertSee('Saved Triages')
-            ->assertSee('No saved triages match the current filter.');
+            ->assertSee('No saved triages yet.')
+            ->assertSee('QA System Pilot');
+    }
+
+    public function test_saved_triages_page_renders_filtered_empty_state(): void
+    {
+        QaDefect::query()->create([
+            'code' => 'TRIAGE-FILTER',
+            'title' => 'Filtered triage seed',
+            'suite' => 'Checkout',
+            'environment' => 'live',
+            'url' => 'https://www.plumbersstock.com/checkout',
+            'http_status' => 500,
+            'expected' => '200 OK',
+            'actual' => '500',
+            'root_cause' => 'Seed',
+            'recommended_fix' => 'Seed',
+            'severity' => 'Minor',
+            'ownership' => 'Backend / API',
+            'status' => 'Open',
+            'cloudflare_flagged' => false,
+        ]);
+
+        $this->get('/saved-triages?severity=Critical')
+            ->assertOk()
+            ->assertSee('No saved triages match the current filter.')
+            ->assertSee('Clear filters');
     }
 
     public function test_user_can_view_and_filter_saved_triages(): void

@@ -1,6 +1,6 @@
 @extends('layouts.ledger')
 
-@section('title', 'Project list')
+@section('title', 'Project List')
 
 @section('content')
     @include('cards.partials.header', [

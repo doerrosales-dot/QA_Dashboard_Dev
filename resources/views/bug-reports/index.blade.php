@@ -40,11 +40,14 @@
     </header>
 
     <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
-        @if (session('status'))
-            <div class="border border-line bg-panel px-4 py-3 text-sm text-ink" role="status">
-                {{ session('status') }}
-            </div>
-        @endif
+        @include('partials.flash')
+
+        <nav class="flex flex-wrap gap-2 text-xs" aria-label="Bug Reports sections">
+            <a href="#recipients" class="border border-line bg-panel px-2.5 py-1 text-muted transition hover:border-ink/40 hover:text-ink">Recipients</a>
+            <a href="#new-report" class="border border-line bg-panel px-2.5 py-1 text-muted transition hover:border-ink/40 hover:text-ink">New report</a>
+            <a href="#saved-reports" class="border border-line bg-panel px-2.5 py-1 text-muted transition hover:border-ink/40 hover:text-ink">Saved reports</a>
+            <a href="#send-bug-reports-form" class="border border-ink bg-ink px-2.5 py-1 font-medium text-paper transition hover:opacity-90">Send reports</a>
+        </nav>
 
         <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Bug report summary">
             <div class="border border-line bg-panel px-4 py-4">
@@ -65,7 +68,7 @@
             </div>
         </section>
 
-        <section id="recipients" class="border border-line bg-panel px-4 py-5 sm:px-6" aria-labelledby="recipients-heading">
+        <section id="recipients" class="scroll-mt-4 border border-line bg-panel px-4 py-5 sm:px-6" aria-labelledby="recipients-heading">
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <p class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Email Delivery</p>
@@ -129,7 +132,7 @@
                                 <p class="text-xs text-muted">{{ $recipient->name }}</p>
                             @endif
                         </div>
-                        <form method="POST" action="{{ route('bug-reports.recipients.destroy', $recipient, absolute: false) }}">
+                        <form method="POST" action="{{ route('bug-reports.recipients.destroy', $recipient, absolute: false) }}" onsubmit="return confirm('Remove this recipient from the email list?')">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="cursor-pointer border border-line bg-panel px-2.5 py-1 text-xs text-muted transition hover:border-warn hover:text-warn">
@@ -143,12 +146,12 @@
             </div>
         </section>
 
-        <section class="border border-line bg-panel px-4 py-5 sm:px-6" aria-labelledby="new-report-heading">
+        <section id="new-report" class="scroll-mt-4 border border-line bg-panel px-4 py-5 sm:px-6" aria-labelledby="new-report-heading">
             <p class="text-xs font-medium uppercase tracking-[0.16em] text-muted">QA Report Tracking Table</p>
             <h2 id="new-report-heading" class="font-serif text-2xl text-ink">New Bug Report</h2>
-            <p class="mt-1 text-sm text-muted">Fields match the Excel sheet: Test Case ID, Module/Feature, Description, Status, Page Link, Test Procedure, Expected/Actual Result, Conclusion, Environment, Tester, Test Date, and Remarks.</p>
+            <p class="mt-1 text-sm text-muted">Fields match the Excel sheet: Test Case ID, Module/Feature, Description, Status, Page Link, Test Procedure, Expected/Actual Result, Conclusion, Environment, Tester, Test Date, Remarks, and optional screenshots (PNG/JPG/WebP, up to {{ \App\Models\QaBugReport::MAX_SCREENSHOTS }}).</p>
 
-            <form method="POST" action="{{ route('bug-reports.store', absolute: false) }}" class="mt-5 grid gap-3 md:grid-cols-2">
+            <form method="POST" action="{{ route('bug-reports.store', absolute: false) }}" enctype="multipart/form-data" class="mt-5 grid gap-3 md:grid-cols-2">
                 @csrf
                 <div class="flex flex-col gap-1">
                     <label for="test_case_id" class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Test Case ID</label>
@@ -208,6 +211,20 @@
                     <label for="remarks" class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Remarks</label>
                     <textarea id="remarks" name="remarks" rows="3" class="border border-line bg-paper px-3 py-2 text-sm text-ink">{{ old('remarks') }}</textarea>
                 </div>
+                <div class="flex flex-col gap-1 md:col-span-2">
+                    <label for="screenshots" class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Screenshots (optional)</label>
+                    <input
+                        id="screenshots"
+                        name="screenshots[]"
+                        type="file"
+                        multiple
+                        accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                        class="w-full border border-line bg-paper px-3 py-1.5 text-sm text-ink file:mr-3 file:border-0 file:bg-ink file:px-3 file:py-1 file:text-xs file:font-medium file:text-paper hover:file:opacity-90"
+                    >
+                    <p class="text-xs text-muted">PNG, JPG, or WebP · max 10 MB each · up to {{ \App\Models\QaBugReport::MAX_SCREENSHOTS }} files. Attached to incident emails when sent.</p>
+                    @error('screenshots') <p class="text-xs text-warn">{{ $message }}</p> @enderror
+                    @error('screenshots.*') <p class="text-xs text-warn">{{ $message }}</p> @enderror
+                </div>
                 <div class="md:col-span-2">
                     <button type="submit" class="border border-ink bg-ink px-4 py-2 text-sm font-medium text-paper transition hover:bg-transparent hover:text-ink">
                         Save Bug Report
@@ -216,7 +233,7 @@
             </form>
         </section>
 
-        <section class="border border-line bg-panel px-4 py-5 sm:px-6" aria-labelledby="reports-heading">
+        <section id="saved-reports" class="scroll-mt-4 border border-line bg-panel px-4 py-5 sm:px-6" aria-labelledby="reports-heading">
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <p class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Tracking Table</p>
@@ -224,20 +241,24 @@
                 </div>
             </div>
 
-            <form method="GET" action="{{ route('bug-reports.index', absolute: false) }}" class="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)_auto]">
+            <form method="GET" action="{{ route('bug-reports.index', absolute: false) }}" class="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)_auto_auto]">
                 <input
                     name="q"
                     value="{{ $filters['q'] }}"
                     placeholder="Search test case ID, module, description..."
                     class="border border-line bg-paper px-3 py-2 text-sm text-ink"
+                    aria-label="Search bug reports"
                 >
-                <select name="status" class="border border-line bg-paper px-3 py-2 text-sm text-ink">
+                <select name="status" class="border border-line bg-paper px-3 py-2 text-sm text-ink" aria-label="Filter by status">
                     <option value="">All statuses</option>
                     @foreach ($statuses as $statusOption)
                         <option value="{{ $statusOption }}" @selected($filters['status'] === $statusOption)>{{ $statusOption }}</option>
                     @endforeach
                 </select>
                 <button type="submit" class="border border-line bg-paper px-4 py-2 text-sm text-ink transition hover:border-ink">Filter</button>
+                @if (($filters['q'] ?? '') !== '' || ($filters['status'] ?? '') !== '')
+                    <a href="{{ route('bug-reports.index', absolute: false) }}" class="inline-flex items-center justify-center border border-line bg-panel px-4 py-2 text-sm text-muted transition hover:border-ink/40 hover:text-ink">Clear</a>
+                @endif
             </form>
 
             <div class="mt-5 border border-line bg-paper p-4">
@@ -245,12 +266,21 @@
                     id="send-bug-reports-form"
                     method="POST"
                     action="{{ route('bug-reports.send', absolute: false) }}"
+                    class="scroll-mt-4"
+                    data-send-confirm
                 >
                     @csrf
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <p class="text-xs font-medium uppercase tracking-[0.16em] text-muted">Send Selected Reports</p>
-                            <p class="mt-1 text-sm text-muted">Choose reports and recipients, then click Send Bug Reports.</p>
+                            <p class="mt-1 text-sm text-muted">Choose reports and recipients, then click Send Bug Reports. Screenshots are attached automatically.</p>
+                            <p id="send-selection-summary" class="mt-1 text-xs text-muted" aria-live="polite">0 reports · 0 recipients selected</p>
+                            <div class="mt-2 flex flex-wrap gap-2 text-xs">
+                                <button type="button" data-select-all="report_ids[]" class="border border-line bg-panel px-2 py-1 text-muted transition hover:border-ink/40 hover:text-ink">Select all reports</button>
+                                <button type="button" data-select-none="report_ids[]" class="border border-line bg-panel px-2 py-1 text-muted transition hover:border-ink/40 hover:text-ink">Clear reports</button>
+                                <button type="button" data-select-all="recipient_ids[]" class="border border-line bg-panel px-2 py-1 text-muted transition hover:border-ink/40 hover:text-ink">Select all recipients</button>
+                                <button type="button" data-select-none="recipient_ids[]" class="border border-line bg-panel px-2 py-1 text-muted transition hover:border-ink/40 hover:text-ink">Clear recipients</button>
+                            </div>
                         </div>
                         <button
                             type="submit"
@@ -292,9 +322,17 @@
                                         class="mt-1 accent-ink"
                                     >
                                     <div>
+                                        @php
+                                            $statusClass = match ($report->status) {
+                                                'Failed', 'Blocked' => 'border-bug/40 bg-bug-soft text-bug',
+                                                'Passed', 'Closed' => 'border-fix/40 bg-fix-soft text-fix',
+                                                'In Progress', 'Retest' => 'border-line bg-paper text-ink',
+                                                default => 'border-line bg-paper text-muted',
+                                            };
+                                        @endphp
                                         <div class="flex flex-wrap items-center gap-2">
                                             <span class="font-mono text-xs font-semibold text-ink">{{ $report->test_case_id }}</span>
-                                            <span class="border border-bug/40 bg-bug-soft px-2 py-0.5 text-[11px] font-medium text-bug">{{ $report->status }}</span>
+                                            <span class="border px-2 py-0.5 text-[11px] font-medium {{ $statusClass }}">{{ $report->status }}</span>
                                             @if ($report->environment)
                                                 <span class="border border-line bg-paper px-2 py-0.5 text-[11px] uppercase text-muted">{{ $report->environment }}</span>
                                             @endif
@@ -303,6 +341,9 @@
                                             @else
                                                 <span class="border border-line bg-paper px-2 py-0.5 text-[11px] text-muted">Unsent</span>
                                             @endif
+                                            @if ($report->hasScreenshots())
+                                                <span class="border border-line bg-paper px-2 py-0.5 text-[11px] text-muted">{{ count($report->screenshotPaths()) }} screenshot{{ count($report->screenshotPaths()) === 1 ? '' : 's' }}</span>
+                                            @endif
                                         </div>
                                         <h3 class="mt-1 font-serif text-xl text-ink">{{ $report->module_feature }}</h3>
                                         @if ($report->page_link)
@@ -310,7 +351,7 @@
                                         @endif
                                     </div>
                                 </label>
-                                <form method="POST" action="{{ route('bug-reports.destroy', $report, absolute: false) }}">
+                                <form method="POST" action="{{ route('bug-reports.destroy', $report, absolute: false) }}" onsubmit="return confirm('Delete this bug report and its screenshots?')">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="cursor-pointer border border-line bg-paper px-2.5 py-1 text-xs text-muted transition hover:border-warn hover:text-warn">
@@ -346,6 +387,71 @@
                                 </div>
                             </div>
 
+                            <div class="mt-4 border-t border-line pt-4">
+                                <div class="flex flex-wrap items-end justify-between gap-3">
+                                    <div>
+                                        <p class="text-[11px] uppercase tracking-[0.12em] text-muted">Screenshots</p>
+                                        <p class="mt-1 text-xs text-muted">
+                                            {{ count($report->screenshotPaths()) }} / {{ \App\Models\QaBugReport::MAX_SCREENSHOTS }} attached
+                                        </p>
+                                    </div>
+                                    @if (count($report->screenshotPaths()) < \App\Models\QaBugReport::MAX_SCREENSHOTS)
+                                        <form
+                                            method="POST"
+                                            action="{{ route('bug-reports.screenshots.store', $report, absolute: false) }}"
+                                            enctype="multipart/form-data"
+                                            class="flex flex-wrap items-center gap-2"
+                                        >
+                                            @csrf
+                                            <input
+                                                name="screenshots[]"
+                                                type="file"
+                                                multiple
+                                                required
+                                                accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                                                class="max-w-56 border border-line bg-paper px-2 py-1 text-xs text-ink file:mr-2 file:border-0 file:bg-ink file:px-2 file:py-0.5 file:text-[11px] file:font-medium file:text-paper"
+                                            >
+                                            <button type="submit" class="border border-ink bg-ink px-2.5 py-1 text-xs font-medium text-paper transition hover:opacity-90">
+                                                Add
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+
+                                @if ($report->hasScreenshots())
+                                    <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                        @foreach ($report->screenshotPaths() as $index => $path)
+                                            <li class="border border-line bg-paper p-2">
+                                                <a
+                                                    href="{{ $report->screenshotUrl($index) }}"
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    class="block overflow-hidden border border-line bg-[#141210]"
+                                                >
+                                                    <img
+                                                        src="{{ $report->screenshotUrl($index) }}"
+                                                        alt="Screenshot {{ $index + 1 }} for {{ $report->test_case_id }}"
+                                                        class="h-36 w-full object-contain"
+                                                    >
+                                                </a>
+                                                <div class="mt-2 flex items-center justify-between gap-2">
+                                                    <span class="text-[11px] text-muted">Screenshot {{ $index + 1 }}</span>
+                                                    <form method="POST" action="{{ route('bug-reports.screenshots.destroy', [$report, $index], absolute: false) }}" onsubmit="return confirm('Remove this screenshot?')">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="cursor-pointer border border-line bg-panel px-2 py-0.5 text-[11px] text-muted transition hover:border-warn hover:text-warn">
+                                                            Remove
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @else
+                                    <p class="mt-2 text-xs text-muted">No screenshots yet.</p>
+                                @endif
+                            </div>
+
                             <p class="mt-3 text-xs text-muted">
                                 Tester: {{ $report->tester ?: '—' }}
                                 · Date: {{ $report->test_date?->format('Y-m-d') ?: '—' }}
@@ -358,4 +464,63 @@
             </div>
         </section>
     </main>
+
+    <script>
+        (() => {
+            const reportSelector = 'input[type="checkbox"][name="report_ids[]"]';
+            const recipientSelector = 'input[type="checkbox"][name="recipient_ids[]"]';
+            const summary = document.getElementById('send-selection-summary');
+            const sendForm = document.querySelector('[data-send-confirm]');
+
+            const countChecked = (selector) => document.querySelectorAll(`${selector}:checked`).length;
+
+            const refreshSummary = () => {
+                if (!summary) {
+                    return;
+                }
+
+                const reports = countChecked(reportSelector);
+                const recipients = countChecked(recipientSelector);
+                const reportLabel = reports === 1 ? 'report' : 'reports';
+                const recipientLabel = recipients === 1 ? 'recipient' : 'recipients';
+                summary.textContent = `${reports} ${reportLabel} · ${recipients} ${recipientLabel} selected`;
+            };
+
+            const setChecked = (name, checked) => {
+                document.querySelectorAll(`input[type="checkbox"][name="${name}"]`).forEach((input) => {
+                    input.checked = checked;
+                });
+                refreshSummary();
+            };
+
+            document.querySelectorAll('[data-select-all]').forEach((button) => {
+                button.addEventListener('click', () => setChecked(button.getAttribute('data-select-all'), true));
+            });
+
+            document.querySelectorAll('[data-select-none]').forEach((button) => {
+                button.addEventListener('click', () => setChecked(button.getAttribute('data-select-none'), false));
+            });
+
+            document.querySelectorAll(`${reportSelector}, ${recipientSelector}`).forEach((input) => {
+                input.addEventListener('change', refreshSummary);
+            });
+
+            sendForm?.addEventListener('submit', (event) => {
+                const reports = countChecked(reportSelector);
+                const recipients = countChecked(recipientSelector);
+
+                if (reports === 0 || recipients === 0) {
+                    return;
+                }
+
+                const reportLabel = reports === 1 ? 'report' : 'reports';
+                const recipientLabel = recipients === 1 ? 'recipient' : 'recipients';
+                if (!confirm(`Send ${reports} ${reportLabel} to ${recipients} ${recipientLabel}?`)) {
+                    event.preventDefault();
+                }
+            });
+
+            refreshSummary();
+        })();
+    </script>
 @endsection

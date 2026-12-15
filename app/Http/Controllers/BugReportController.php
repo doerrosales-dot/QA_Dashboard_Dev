@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SendBugReportsRequest;
 use App\Http\Requests\StoreBugReportRecipientRequest;
 use App\Http\Requests\StoreBugReportRequest;
+use App\Http\Requests\StoreBugReportScreenshotsRequest;
 use App\Http\Requests\UpdateBugReportRequest;
 use App\Mail\BugReportMail;
 use App\Models\QaBugReport;
@@ -12,7 +13,10 @@ use App\Models\QaBugReportRecipient;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BugReportController extends Controller
 {
@@ -59,9 +63,10 @@ class BugReportController extends Controller
 
     public function store(StoreBugReportRequest $request): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $request->safe()->except(['screenshots']);
         $data['tester'] = $data['tester'] ?: 'Doer';
         $data['test_date'] = $data['test_date'] ?? now()->toDateString();
+        $data['screenshot_paths'] = $this->storeScreenshotFiles($request->file('screenshots', []));
 
         QaBugReport::query()->create($data);
 
@@ -72,7 +77,7 @@ class BugReportController extends Controller
 
     public function update(UpdateBugReportRequest $request, QaBugReport $bugReport): RedirectResponse
     {
-        $bugReport->update($request->validated());
+        $bugReport->update($request->safe()->except(['screenshots']));
 
         return redirect()
             ->to(route('bug-reports.index', absolute: false).'#report-'.$bugReport->id)
@@ -81,11 +86,78 @@ class BugReportController extends Controller
 
     public function destroy(QaBugReport $bugReport): RedirectResponse
     {
+        $bugReport->deleteScreenshotFiles();
         $bugReport->delete();
 
         return redirect()
             ->to(route('bug-reports.index', absolute: false))
             ->with('status', 'Bug report deleted.');
+    }
+
+    public function storeScreenshots(StoreBugReportScreenshotsRequest $request, QaBugReport $bugReport): RedirectResponse
+    {
+        $existing = $bugReport->screenshotPaths();
+        $remaining = QaBugReport::MAX_SCREENSHOTS - count($existing);
+
+        if ($remaining <= 0) {
+            return redirect()
+                ->to(route('bug-reports.index', absolute: false).'#report-'.$bugReport->id)
+                ->with('status', 'This report already has the maximum of '.QaBugReport::MAX_SCREENSHOTS.' screenshots.');
+        }
+
+        $uploaded = $this->storeScreenshotFiles(
+            array_slice($request->file('screenshots', []), 0, $remaining)
+        );
+
+        $bugReport->screenshot_paths = [...$existing, ...$uploaded];
+        $bugReport->save();
+
+        return redirect()
+            ->to(route('bug-reports.index', absolute: false).'#report-'.$bugReport->id)
+            ->with('status', 'Screenshot'.(count($uploaded) === 1 ? '' : 's').' attached.');
+    }
+
+    public function destroyScreenshot(QaBugReport $bugReport, int $index): RedirectResponse
+    {
+        $paths = $bugReport->screenshotPaths();
+
+        if (! isset($paths[$index])) {
+            return redirect()
+                ->to(route('bug-reports.index', absolute: false).'#report-'.$bugReport->id)
+                ->with('status', 'Screenshot not found.');
+        }
+
+        $path = $paths[$index];
+
+        if (str_starts_with($path, QaBugReport::SCREENSHOT_DIRECTORY.'/')) {
+            Storage::disk(QaBugReport::SCREENSHOT_DISK)->delete($path);
+        }
+
+        unset($paths[$index]);
+        $bugReport->screenshot_paths = array_values($paths);
+        $bugReport->save();
+
+        return redirect()
+            ->to(route('bug-reports.index', absolute: false).'#report-'.$bugReport->id)
+            ->with('status', 'Screenshot removed.');
+    }
+
+    public function showScreenshot(QaBugReport $bugReport, int $index): StreamedResponse
+    {
+        $paths = $bugReport->screenshotPaths();
+        $path = $paths[$index] ?? null;
+
+        abort_unless(
+            is_string($path)
+            && str_starts_with($path, QaBugReport::SCREENSHOT_DIRECTORY.'/')
+            && Storage::disk(QaBugReport::SCREENSHOT_DISK)->exists($path),
+            404
+        );
+
+        return Storage::disk(QaBugReport::SCREENSHOT_DISK)->response($path, null, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Disposition' => 'inline',
+        ]);
     }
 
     public function storeRecipient(StoreBugReportRecipientRequest $request): RedirectResponse
@@ -147,5 +219,28 @@ class BugReportController extends Controller
         return redirect()
             ->to(route('bug-reports.index', absolute: false))
             ->with('status', $message);
+    }
+
+    /**
+     * @param  array<int, UploadedFile|null>|null  $files
+     * @return list<string>
+     */
+    private function storeScreenshotFiles(?array $files): array
+    {
+        if ($files === null || $files === []) {
+            return [];
+        }
+
+        $paths = [];
+
+        foreach ($files as $file) {
+            if ($file === null) {
+                continue;
+            }
+
+            $paths[] = $file->store(QaBugReport::SCREENSHOT_DIRECTORY, QaBugReport::SCREENSHOT_DISK);
+        }
+
+        return $paths;
     }
 }

@@ -51,9 +51,17 @@ class CardFilter
     /**
      * @param  array<string, mixed>  $card
      */
+    public static function isBlockedCard(array $card): bool
+    {
+        return strcasecmp(trim((string) ($card['list_name'] ?? '')), 'Blocked') === 0;
+    }
+
+    /**
+     * @param  array<string, mixed>  $card
+     */
     public static function isProjectCard(array $card): bool
     {
-        if (self::isBugCard($card)) {
+        if (self::isBugCard($card) || self::isBlockedCard($card)) {
             return false;
         }
 

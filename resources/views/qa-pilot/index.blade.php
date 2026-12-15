@@ -51,11 +51,7 @@
     </header>
 
     <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
-        @if (session('status'))
-            <div class="border border-line bg-panel px-4 py-3 text-sm text-ink" role="status">
-                {{ session('status') }}
-            </div>
-        @endif
+        @include('partials.flash')
 
         {{-- Top Banner with Release Gate Badge --}}
         <section class="flex flex-col gap-4 border border-line bg-panel px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -88,7 +84,7 @@
         <div class="grid items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
             <aside class="border border-line bg-panel p-3 lg:sticky lg:top-4" aria-label="QA Pilot modules">
                 <p class="px-2 pb-2 text-[11px] font-medium uppercase tracking-[0.16em] text-muted">Pilot Modules</p>
-                <nav class="flex flex-wrap gap-1 lg:flex-col">
+                <nav class="flex gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-col lg:overflow-visible lg:pb-0">
                     @foreach ([
                         'overview' => '1. Dashboard & Gate',
                         'runner' => '2. Runner & Scheduler',
@@ -103,7 +99,7 @@
                         <a
                             href="{{ route('qa-pilot.index', ['tab' => $key], false) }}"
                             @if ($tab === $key) aria-current="page" @endif
-                            class="px-3 py-2 text-sm transition {{ $tab === $key ? 'bg-ink font-medium text-paper' : 'text-ink hover:bg-paper' }}"
+                            class="shrink-0 whitespace-nowrap px-3 py-2 text-sm transition lg:whitespace-normal {{ $tab === $key ? 'bg-ink font-medium text-paper' : 'text-ink hover:bg-paper' }}"
                         >
                             {{ $label }}
                         </a>

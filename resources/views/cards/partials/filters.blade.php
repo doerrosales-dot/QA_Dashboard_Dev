@@ -79,7 +79,7 @@
 
     <p class="text-xs leading-5 text-muted">
         @if ($desk === 'projects')
-            A card appears here when Type is one of the project values above and it has no bug or bugfix label. Bug-labeled cards stay on Bug List even if Type matches.
+            A card appears here when Type is one of the project values above and it has no bug or bugfix label. Cards in the Blocked list are hidden. Bug-labeled cards stay on Bug List even if Type matches.
         @else
             A label counts when its name is bug, bugs, bugfix, bug fix, or bug-fix.
         @endif

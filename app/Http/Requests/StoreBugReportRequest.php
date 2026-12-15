@@ -32,6 +32,8 @@ class StoreBugReportRequest extends FormRequest
             'tester' => ['nullable', 'string', 'max:120'],
             'test_date' => ['nullable', 'date'],
             'remarks' => ['nullable', 'string'],
+            'screenshots' => ['nullable', 'array', 'max:'.QaBugReport::MAX_SCREENSHOTS],
+            'screenshots.*' => ['image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
         ];
     }
 }

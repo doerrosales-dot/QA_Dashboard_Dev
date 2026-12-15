@@ -6,7 +6,9 @@ use App\Mail\BugReportMail;
 use App\Models\QaBugReport;
 use App\Models\QaBugReportRecipient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class BugReportTest extends TestCase
@@ -190,5 +192,149 @@ class BugReportTest extends TestCase
             ->assertRedirect();
 
         $this->assertDatabaseMissing('qa_bug_report_recipients', ['id' => $recipient->id]);
+    }
+
+    public function test_user_can_create_a_bug_report_with_screenshots(): void
+    {
+        Storage::fake('local');
+
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('bug-reports.store', absolute: false), [
+                'test_case_id' => 'TC-SHOT-001',
+                'module_feature' => 'Checkout / Screenshots',
+                'description' => 'Payment button overlaps total.',
+                'status' => 'Failed',
+                'environment' => 'Live',
+                'tester' => 'Doer',
+                'test_date' => '2026-12-14',
+                'screenshots' => [
+                    $this->fakePngUpload('checkout-fail.png'),
+                    $this->fakePngUpload('console.png'),
+                ],
+            ])
+            ->assertRedirect(route('bug-reports.index', absolute: false));
+
+        $report = QaBugReport::query()->where('test_case_id', 'TC-SHOT-001')->firstOrFail();
+
+        $this->assertCount(2, $report->screenshotPaths());
+        $this->assertTrue($report->hasScreenshots());
+
+        foreach ($report->screenshotPaths() as $path) {
+            Storage::disk('local')->assertExists($path);
+            $this->assertStringStartsWith(QaBugReport::SCREENSHOT_DIRECTORY.'/', $path);
+        }
+
+        $this->get(route('bug-reports.screenshots.show', ['bugReport' => $report, 'index' => 0], false))
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->get('/bug-reports')
+            ->assertOk()
+            ->assertSee('Screenshot 1')
+            ->assertSee('Screenshot 2');
+    }
+
+    public function test_user_can_add_and_remove_screenshots_on_an_existing_report(): void
+    {
+        Storage::fake('local');
+
+        $report = QaBugReport::factory()->create([
+            'test_case_id' => 'TC-SHOT-002',
+            'screenshot_paths' => [],
+        ]);
+
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('bug-reports.screenshots.store', $report, absolute: false), [
+                'screenshots' => [
+                    $this->fakePngUpload('add-one.png'),
+                ],
+            ])
+            ->assertRedirect(route('bug-reports.index', absolute: false).'#report-'.$report->id);
+
+        $report->refresh();
+        $this->assertCount(1, $report->screenshotPaths());
+        Storage::disk('local')->assertExists($report->screenshotPaths()[0]);
+
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->delete(route('bug-reports.screenshots.destroy', [$report, 0], absolute: false))
+            ->assertRedirect(route('bug-reports.index', absolute: false).'#report-'.$report->id);
+
+        $report->refresh();
+        $this->assertFalse($report->hasScreenshots());
+    }
+
+    public function test_sending_a_bug_report_attaches_screenshots_to_the_email(): void
+    {
+        Storage::fake('local');
+        Mail::fake();
+
+        $path = $this->fakePngUpload('mail-shot.png')->store(QaBugReport::SCREENSHOT_DIRECTORY, 'local');
+
+        $report = QaBugReport::factory()->create([
+            'test_case_id' => 'TC-SHOT-MAIL',
+            'screenshot_paths' => [$path],
+        ]);
+        $recipient = QaBugReportRecipient::factory()->create([
+            'email' => 'shots@example.com',
+        ]);
+
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('bug-reports.send', absolute: false), [
+                'report_ids' => [$report->id],
+                'recipient_ids' => [$recipient->id],
+            ])
+            ->assertRedirect(route('bug-reports.index', absolute: false));
+
+        Mail::assertSent(BugReportMail::class, function (BugReportMail $mail) use ($recipient): bool {
+            return $mail->hasTo($recipient->email)
+                && count($mail->attachments()) === 1;
+        });
+    }
+
+    public function test_deleting_a_bug_report_removes_its_screenshot_files(): void
+    {
+        Storage::fake('local');
+
+        $path = $this->fakePngUpload('to-delete.png')->store(QaBugReport::SCREENSHOT_DIRECTORY, 'local');
+        $report = QaBugReport::factory()->create([
+            'screenshot_paths' => [$path],
+        ]);
+
+        Storage::disk('local')->assertExists($path);
+
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->delete(route('bug-reports.destroy', $report, absolute: false))
+            ->assertRedirect(route('bug-reports.index', absolute: false));
+
+        Storage::disk('local')->assertMissing($path);
+        $this->assertDatabaseMissing('qa_bug_reports', ['id' => $report->id]);
+    }
+
+    public function test_non_image_screenshot_uploads_are_rejected(): void
+    {
+        Storage::fake('local');
+
+        $this->from('/bug-reports')
+            ->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('bug-reports.store', absolute: false), [
+                'test_case_id' => 'TC-SHOT-BAD',
+                'module_feature' => 'Checkout',
+                'status' => 'Failed',
+                'screenshots' => [
+                    UploadedFile::fake()->create('notes.txt', 4, 'text/plain'),
+                ],
+            ])
+            ->assertRedirect('/bug-reports')
+            ->assertSessionHasErrors('screenshots.0');
+
+        $this->assertDatabaseMissing('qa_bug_reports', ['test_case_id' => 'TC-SHOT-BAD']);
+    }
+
+    private function fakePngUpload(string $name): UploadedFile
+    {
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', true);
+        $this->assertNotFalse($png);
+
+        return UploadedFile::fake()->createWithContent($name, $png);
     }
 }

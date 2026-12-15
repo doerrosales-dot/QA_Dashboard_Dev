@@ -1,6 +1,6 @@
 @extends('layouts.ledger')
 
-@section('title', 'Saved Triages — QA Dashboard')
+@section('title', 'Saved Triages')
 
 @section('content')
     <header class="border-b border-line">
@@ -51,6 +51,8 @@
     </header>
 
     <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        @include('partials.flash')
+
         {{-- Summary KPI strip --}}
         <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="Triage summary">
             <div class="border border-line bg-panel px-4 py-3">
@@ -149,12 +151,21 @@
             </div>
 
             @if ($triages->isEmpty())
-                <div class="mt-5 border border-line bg-paper px-4 py-8 text-center">
-                    <p class="text-sm text-ink">No saved triages match the current filter.</p>
-                    <p class="mt-1 text-xs text-muted">
-                        Clear your filters or add a defect in the
-                        <a href="{{ route('qa-pilot.index', ['tab' => 'defects'], false) }}" class="underline hover:text-ink">QA System Pilot</a>.
-                    </p>
+                <div class="mt-5 border border-dashed border-line bg-paper px-4 py-8 text-center">
+                    @if ($counts['total'] === 0)
+                        <p class="text-sm text-ink">No saved triages yet.</p>
+                        <p class="mt-1 text-xs text-muted">
+                            Add a defect in the
+                            <a href="{{ route('qa-pilot.index', ['tab' => 'defects'], false) }}" class="underline hover:text-ink">QA System Pilot</a>
+                            to start tracking triage records here.
+                        </p>
+                    @else
+                        <p class="text-sm text-ink">No saved triages match the current filter.</p>
+                        <p class="mt-1 text-xs text-muted">
+                            <a href="{{ route('triages.index', absolute: false) }}" class="underline hover:text-ink">Clear filters</a>
+                            or adjust severity, ownership, or status above.
+                        </p>
+                    @endif
                 </div>
             @else
                 <div class="mt-5 flex flex-col gap-4">

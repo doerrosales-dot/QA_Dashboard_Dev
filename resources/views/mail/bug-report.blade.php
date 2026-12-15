@@ -47,6 +47,12 @@
             @endforeach
         </table>
 
+        @if (($screenshotCount ?? 0) > 0)
+            <p style="margin:20px 0 0;color:#202124;">
+                <strong>{{ $screenshotCount }}</strong> screenshot{{ $screenshotCount === 1 ? '' : 's' }} attached to this email.
+            </p>
+        @endif
+
         <p style="margin:24px 0 8px;">
             <a href="{{ $viewUrl }}" style="color:#1a73e8;text-decoration:underline;font-weight:700;">View Report</a>
         </p>

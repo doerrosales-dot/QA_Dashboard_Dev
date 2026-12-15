@@ -25,6 +25,8 @@ Test Date: {{ $report->test_date?->format('Y-m-d') ?: '—' }}
 Remarks:
 {{ $report->remarks ?: '—' }}
 
+Screenshots attached: {{ $screenshotCount ?? 0 }}
+
 View Report: {{ $viewUrl }}
 
 Regards,

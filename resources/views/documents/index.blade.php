@@ -42,11 +42,7 @@
     </header>
 
     <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
-        @if (session('status'))
-            <div class="border border-line bg-panel px-4 py-3 text-sm text-ink" role="status">
-                {{ session('status') }}
-            </div>
-        @endif
+        @include('partials.flash')
 
         <section class="border border-line bg-panel px-4 py-5 sm:px-6" aria-labelledby="upload-heading">
             <div class="flex flex-col gap-1">
