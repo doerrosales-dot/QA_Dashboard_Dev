@@ -15,7 +15,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h2 id="triage-heading" class="font-serif text-2xl text-ink">Defect Triage &amp; Trello Integration</h2>
-            <p class="mt-1 text-xs text-muted">SLA targets: Critical &lt; 1 hr · Major &lt; 1 business day · Minor next sprint.</p>
+            <p class="mt-1 text-xs text-muted">SLA targets: Critical &lt; 1 hr · Major &lt; 1 business day · Minor next sprint. Runner and scheduler failures are logged here automatically.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <button

@@ -4,7 +4,7 @@
 **Product:** PlumbersStock Lite (PSLite) — https://www.plumbersstock.com  
 **Dashboard:** QA Dashboard (`/qa-pilot`)  
 **Repository:** `https://github.com/doerrosales-dot/QA_Dashboard_Dev`  
-**Document Version:** 1.2 · December 16, 2026
+**Document Version:** 1.3 · December 16, 2026
 
 ---
 
@@ -99,11 +99,13 @@ Target aggregate pass rate **≥ 99.0%** across approximately **681** assertions
 
 ## 6. Environments
 
-| Environment | Typical target | When to run |
-| :--- | :--- | :--- |
-| **Local** | `http://localhost:3000` | Developer / QA sandbox |
-| **Dev / Staging** | Pre-deploy regression | Before promoting a build |
-| **Live Production** | `https://www.plumbersstock.com` | Within **15 minutes** after deploy |
+| Environment | Key | Typical target | When to run |
+| :--- | :--- | :--- | :--- |
+| **Local** | `local` | `http://localhost:3000` | Developer / QA sandbox |
+| **Dev / Staging** | `dev` | `https://dev.plumbersstock.com` | Pre-deploy regression before promoting a build |
+| **Live Production** | `live` | `https://www.plumbersstock.com` | Within **15 minutes** after deploy |
+
+Runner **Target Environment** in `/qa-pilot?tab=runner` maps to these keys. Invalid values fall back to `live`.
 
 ---
 

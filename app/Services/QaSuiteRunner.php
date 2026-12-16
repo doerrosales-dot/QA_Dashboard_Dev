@@ -10,6 +10,32 @@ use Illuminate\Support\Carbon;
 
 class QaSuiteRunner
 {
+    private ?string $triageNotice = null;
+
+    /**
+     * @var array{created: int, reopened: int, linked: int}
+     */
+    private array $lastTriageSummary = [
+        'created' => 0,
+        'reopened' => 0,
+        'linked' => 0,
+    ];
+
+    public function __construct(private QaDefectTriageLogger $triageLogger) {}
+
+    /**
+     * @return array{created: int, reopened: int, linked: int}
+     */
+    public function lastTriageSummary(): array
+    {
+        return $this->lastTriageSummary;
+    }
+
+    public function lastTriageNotice(): ?string
+    {
+        return $this->triageNotice;
+    }
+
     /**
      * @return array{
      *     environment: string,
@@ -33,7 +59,8 @@ class QaSuiteRunner
      *     log_lines: list<string>,
      *     started_at: Carbon,
      *     finished_at: Carbon,
-     *     simulation: bool
+     *     simulation: bool,
+     *     detected_issues: list<array{code: string, suite: string, severity: string, case: string, cloudflare_flagged: bool}>
      * }
      */
     public function simulate(
@@ -101,6 +128,7 @@ class QaSuiteRunner
         $major = 0;
         $minor = 0;
         $cfChallenged = false;
+        $detectedIssues = [];
 
         if ($runner === 'deploy_check') {
             $plan = QaDeployCheckPlan::planFor($environment);
@@ -122,6 +150,14 @@ class QaSuiteRunner
                     } else {
                         $minor++;
                     }
+
+                    $detectedIssues[$failure['code']] = [
+                        'code' => $failure['code'],
+                        'suite' => $suite['name'],
+                        'severity' => $failure['severity'],
+                        'case' => $failure['case'],
+                        'cloudflare_flagged' => false,
+                    ];
                 }
 
                 $hasMajor = collect($suite['failures'])->contains(
@@ -214,6 +250,13 @@ class QaSuiteRunner
             $emit('[seo] /retired-category -> HTTP 410 Gone [PASS]');
             if ($failed > 0) {
                 $emit('[seo] /checkout -> HTTP 404 (expected 301 -> /checkout-v2) [MAJOR]');
+                $detectedIssues['LIVE-CO002 / NL012'] = [
+                    'code' => 'LIVE-CO002 / NL012',
+                    'suite' => 'SEO & Legacy Redirects',
+                    'severity' => 'major',
+                    'case' => 'Legacy /checkout returns 404 instead of redirecting to /checkout-v2',
+                    'cloudflare_flagged' => false,
+                ];
             } else {
                 $emit('[seo] /checkout -> 301 /checkout-v2 [PASS]');
             }
@@ -227,6 +270,16 @@ class QaSuiteRunner
             $emit('[pdf] Reading latest failed findings from SQLite...');
             $sleep(150000);
             $emit('[pdf] Compiled test-results/failed-tests/failed-tests-latest.pdf successfully.');
+        }
+
+        if ($cfChallenged) {
+            $detectedIssues['LIVE-CF403'] = [
+                'code' => 'LIVE-CF403',
+                'suite' => 'Checkout',
+                'severity' => 'minor',
+                'case' => 'Cloudflare Turnstile HTTP 403 (cf-mitigated: challenge) on headless probe',
+                'cloudflare_flagged' => true,
+            ];
         }
 
         $passRate = $total > 0 ? round(($passed / $total) * 100, 2) : 100.00;
@@ -259,6 +312,7 @@ class QaSuiteRunner
             'started_at' => $startedAt,
             'finished_at' => $finishedAt,
             'simulation' => true,
+            'detected_issues' => array_values($detectedIssues),
         ];
     }
 
@@ -310,6 +364,48 @@ class QaSuiteRunner
             $result['command']
         );
 
+        $issues = $result['detected_issues'] ?? [];
+        $this->lastTriageSummary = $this->triageLogger->log(
+            $run,
+            is_array($issues) ? $issues : [],
+            $scheduled
+        );
+        $this->triageNotice = $this->noticeFor($this->lastTriageSummary);
+
+        if ($this->triageNotice !== null) {
+            $run->log_output = trim((string) $run->log_output."\n".$this->triageNotice);
+            $run->save();
+        }
+
         return $run;
+    }
+
+    /**
+     * @param  array{created: int, reopened: int, linked: int}  $summary
+     */
+    private function noticeFor(array $summary): ?string
+    {
+        $created = $summary['created'];
+        $reopened = $summary['reopened'];
+        $linked = $summary['linked'];
+        $stamp = '['.now()->format('H:i:s').'] ';
+
+        if ($created > 0 && $reopened > 0) {
+            return $stamp."[triage] Logged {$created} detected issue(s) and reopened {$reopened} in Defect Triage.";
+        }
+
+        if ($created > 0) {
+            return $stamp."[triage] Logged {$created} detected issue(s) to Defect Triage.";
+        }
+
+        if ($reopened > 0) {
+            return $stamp."[triage] Reopened {$reopened} detected issue(s) in Defect Triage.";
+        }
+
+        if ($linked > 0) {
+            return $stamp."[triage] {$linked} detected issue(s) already open in Defect Triage.";
+        }
+
+        return null;
     }
 }

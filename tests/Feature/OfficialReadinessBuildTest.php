@@ -114,6 +114,7 @@ class OfficialReadinessBuildTest extends TestCase
         );
 
         $this->assertDatabaseCount('qa_test_runs', 1);
+        $this->assertDatabaseCount('qa_defects', 0);
         $this->assertNotNull($job->fresh()->last_run_at);
         $this->assertSame('passed', QaTestRun::query()->first()->status);
     }

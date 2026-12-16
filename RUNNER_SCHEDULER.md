@@ -3,7 +3,7 @@
 **Module:** QA System Pilot → **2. Runner & Scheduler**  
 **URL:** `/qa-pilot?tab=runner`  
 **Project:** PlumbersStock.com QA System & Pilot Plan (`QA-PS-001`)  
-**Document Version:** 1.2 · December 16, 2026
+**Document Version:** 1.3 · December 16, 2026
 
 This page is where operators trigger release-gate suites, watch live console output, manage recurring smoke-check schedules, and review run history.
 
@@ -32,9 +32,16 @@ You can also go directly to:
 ## 2. Quick start — run a suite
 
 1. Set **Target Environment**
-   - `Live` → `https://www.plumbersstock.com`
-   - `Dev / Staging` → Dev target
-   - `Local` → `http://localhost:3000`
+   - `Live` → `https://www.plumbersstock.com` (`live`)
+   - `Dev / Staging` → `https://dev.plumbersstock.com` (`dev`)
+   - `Local` → `http://localhost:3000` (`local`)
+
+| Environment | Key | Target URL |
+| :--- | :--- | :--- |
+| **Local** | `local` | `http://localhost:3000` |
+| **Dev / Staging** | `dev` | `https://dev.plumbersstock.com` |
+| **Live Production** | `live` | `https://www.plumbersstock.com` |
+
 2. Set **Cache Mode**
    - `Normal Cache` — default cached asset behavior
    - `No-Cache (Fresh Assets)` — appends a no-cache style pass (useful after deploys / ChunkLoadError hunts)
@@ -158,7 +165,7 @@ On first seed, the desk creates sample jobs such as:
 1. Expand **+ Add Scheduled Smoke Check**.
 2. Fill in:
    - **Job Name** — human label
-   - **Environment** — local / dev / live
+   - **Environment** — `local` (`http://localhost:3000`) / `dev` (`https://dev.plumbersstock.com`) / `live` (`https://www.plumbersstock.com`)
    - **Suite** — deploy check, Playwright smoke, chunk check, or SEO/redirect check
    - **Cache Mode** — normal or no-cache
    - **Cron Expression** — e.g. `0 8 * * *`
@@ -243,7 +250,7 @@ Release gate reminder:
 ### Pre-deploy (Dev)
 
 1. Open Runner & Scheduler.
-2. Environment = **Dev**, Cache = **Normal** (or No-Cache if validating a fresh build).
+2. Environment = **Dev** (`https://dev.plumbersstock.com`), Cache = **Normal** (or No-Cache if validating a fresh build).
 3. Run **Full Deploy Check**.
 4. Optionally run **Playwright Smoke**.
 5. Confirm gate is not **NO-GO** before promoting.

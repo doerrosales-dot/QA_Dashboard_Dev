@@ -2,6 +2,7 @@
     <h2 id="runner-heading" class="font-serif text-2xl text-ink">Test Runner, Scheduler &amp; Live Console</h2>
     <p class="mt-1 text-sm text-muted">
         Trigger QA-PS-001 suites against Local, Dev/Staging, or Live with real-time SSE log streaming, cache-mode toggles, log search, and cancellation.
+        Detected failures are written to Defect Triage when the run finishes.
         @if (config('qa.simulation_mode'))
             <span class="font-medium text-warn">Currently running in simulation mode</span> — results come from the in-desk catalog, not a live frontend checkout.
         @endif
@@ -12,7 +13,7 @@
             <label for="runner-env" class="text-xs font-medium uppercase tracking-[0.14em] text-muted">Target Environment</label>
             <select id="runner-env" class="border border-line bg-paper px-3 py-1.5 text-sm text-ink">
                 <option value="live">Live (https://www.plumbersstock.com)</option>
-                <option value="dev">Dev / Staging</option>
+                <option value="dev">Dev / Staging (https://dev.plumbersstock.com)</option>
                 <option value="local">Local (http://localhost:3000)</option>
             </select>
         </div>
@@ -160,9 +161,9 @@
             <div>
                 <label class="block text-[11px] uppercase tracking-[0.12em] text-muted">Environment</label>
                 <select name="environment" class="mt-1 w-full border border-line bg-panel px-2 py-1.5 text-xs text-ink">
-                    <option value="live">Live</option>
-                    <option value="dev">Dev / Staging</option>
-                    <option value="local">Local</option>
+                    <option value="live">Live (https://www.plumbersstock.com)</option>
+                    <option value="dev">Dev / Staging (https://dev.plumbersstock.com)</option>
+                    <option value="local">Local (http://localhost:3000)</option>
                 </select>
             </div>
             <div>
@@ -311,7 +312,12 @@
 
                 activeSource.addEventListener('done', (event) => {
                     const data = JSON.parse(event.data);
-                    statusEl.textContent = `Finished — Gate: ${data.gate} (${data.passed}/${data.total}, ${data.pass_rate}%)`;
+                    const logged = Number(data.defects_logged || 0);
+                    const linked = Number(data.defects_linked || 0);
+                    const triageNote = logged > 0
+                        ? ` · ${logged} logged to Defect Triage`
+                        : (linked > 0 ? ` · ${linked} already open in Defect Triage` : '');
+                    statusEl.textContent = `Finished — Gate: ${data.gate} (${data.passed}/${data.total}, ${data.pass_rate}%)${triageNote}`;
                     stopBtn?.classList.add('hidden');
                     reloadBtn?.classList.remove('hidden');
                     activeSource?.close();

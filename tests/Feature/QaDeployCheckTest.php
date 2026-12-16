@@ -58,6 +58,7 @@ class QaDeployCheckTest extends TestCase
         $this->assertSame(0, $run->failed_tests);
         $this->assertFalse($run->cloudflare_challenged);
         $this->assertCount(7, $run->suites_json);
+        $this->assertDatabaseCount('qa_defects', 0);
     }
 
     public function test_deploy_check_stream_on_live_flags_known_failures_and_cloudflare(): void

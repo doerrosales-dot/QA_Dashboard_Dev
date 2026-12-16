@@ -181,6 +181,13 @@ class QaPilotController extends Controller
             $run = $runner->persist($result);
             $webhooks->dispatchForRun($run);
 
+            $notice = $runner->lastTriageNotice();
+            if ($notice !== null) {
+                $send('log', ['line' => $notice]);
+            }
+
+            $triage = $runner->lastTriageSummary();
+
             $send('done', [
                 'id' => $run->id,
                 'gate' => $run->gate,
@@ -188,6 +195,8 @@ class QaPilotController extends Controller
                 'passed' => $run->passed_tests,
                 'total' => $run->total_tests,
                 'simulation' => true,
+                'defects_logged' => $triage['created'] + $triage['reopened'],
+                'defects_linked' => $triage['linked'],
             ]);
         }, 200, [
             'Content-Type' => 'text/event-stream',
