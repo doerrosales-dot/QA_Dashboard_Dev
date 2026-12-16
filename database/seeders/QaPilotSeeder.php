@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\QaAuditLog;
 use App\Models\QaDefect;
-use App\Models\QaPilotMilestone;
 use App\Models\QaScheduledJob;
 use App\Models\QaSignOff;
 use App\Models\QaTestRun;
@@ -16,6 +15,8 @@ class QaPilotSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(QaPilotMilestoneSeeder::class);
+
         if (! QaTestRun::query()->exists()) {
             $this->seedCoreRunsAndDefects();
         }
@@ -32,7 +33,7 @@ class QaPilotSeeder extends Seeder
         $liveSuites = QaDeployCheckPlan::suiteResults(QaDeployCheckPlan::planFor('live'), liveStyleDurations: true);
         $livePassRate = round(($liveTotals['passed'] / $liveTotals['total']) * 100, 2);
 
-        $localRun = QaTestRun::query()->create([
+        QaTestRun::query()->create([
             'environment' => 'local',
             'runner_type' => 'deploy_check',
             'command' => 'pnpm run test:deploy -- --env=local',
@@ -217,35 +218,6 @@ class QaPilotSeeder extends Seeder
             'notes' => 'Express wallets (Google Pay, Apple Pay, PayPal) and Worldpay/Stripe verified in real Chrome session. Conditional pending /checkout redirect ETA.',
             'signed_at' => now()->subMinutes(15),
         ]);
-
-        $milestones = [
-            [1, 'Week 1 — Baseline & Tooling Freeze', 'Freeze the 7 deploy-check suites and Playwright smoke route catalog (e2e/smoke/routes.ts)', 'QA Lead', true],
-            [1, 'Week 1 — Baseline & Tooling Freeze', 'Document & ticket known baseline defects (LIVE-CO002 / NL012, NL146b / NL146)', 'QA Tester', true],
-            [1, 'Week 1 — Baseline & Tooling Freeze', 'Verify auto-generation of post-deployment-report-latest.pdf and failed-tests-latest.pdf', 'QA Lead', true],
-            [2, 'Week 2 — Dev & Pre-Deploy Gate Integration', 'Execute full deploy-check on Dev before deploy and Live within 15 min after deploy', 'Release Manager', true],
-            [2, 'Week 2 — Dev & Pre-Deploy Gate Integration', 'Enforce Go/No-Go checklist and attach PDF reports to each release card', 'QA Lead', false],
-            [2, 'Week 2 — Dev & Pre-Deploy Gate Integration', 'Train QA, Support, and Engineering on failure PDF reports and STORE_BUSINESS_LOGIC.md', 'Product Owner', false],
-            [3, 'Week 3 — Coverage Expansion', 'Add authenticated Playwright smoke tests for Account Overview, Orders, Address Book & Lists', 'QA Tester', false],
-            [3, 'Week 3 — Coverage Expansion', 'Add no-cache ChunkLoadError / asset integrity checks post-deployment', 'Frontend - PSLite', false],
-            [3, 'Week 3 — Coverage Expansion', 'Standardize manual checks for Express Checkout wallets and Worldpay/Stripe returns', 'QA Lead', false],
-            [4, 'Week 4 — Pilot Review, KPI Audit & Full Rollout', 'Audit all 4 weeks of release reports against Pilot KPIs', 'QA Lead', false],
-            [4, 'Week 4 — Pilot Review, KPI Audit & Full Rollout', 'Tune flaky checks and finalize Cloudflare bot-challenge handling rules', 'Engineering', false],
-            [4, 'Week 4 — Pilot Review, KPI Audit & Full Rollout', 'Present Pilot Sign-Off Report & permanent QA SOP to Ecommerce Operations', 'Product Owner', false],
-        ];
-
-        foreach ($milestones as [$week, $weekTitle, $title, $owner, $done]) {
-            QaPilotMilestone::query()->create([
-                'week' => $week,
-                'week_title' => $weekTitle,
-                'title' => $title,
-                'owner' => $owner,
-                'completed' => $done,
-                'completed_at' => $done ? now()->subDays(max(1, 5 - $week)) : null,
-            ]);
-        }
-
-        // Keep reference variable clean
-        unset($localRun);
     }
 
     private function seedReleaseManagementExtras(): void

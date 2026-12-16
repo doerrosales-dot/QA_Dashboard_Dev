@@ -15,13 +15,16 @@ case "${APP_KEY:-}" in
 esac
 
 # Prefer a durable volume-mounted SQLite file when present. Do not wipe the DB
-# on boot — only migrate, and seed demo data when SEED_DEMO_DATA=true.
+# on boot — only migrate. The 4-week checklist is required for the tracker.
+# Demo runs and operators are seeded only when SEED_DEMO_DATA=true.
 mkdir -p database
 if [ ! -f database/database.sqlite ]; then
   touch database/database.sqlite
 fi
 
 php artisan migrate --force
+
+php artisan db:seed --class=QaPilotMilestoneSeeder --force
 
 if [ "${SEED_DEMO_DATA:-false}" = "true" ]; then
   php artisan db:seed --class=QaPilotSeeder --force

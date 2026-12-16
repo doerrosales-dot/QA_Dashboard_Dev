@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\QaDefect;
 use App\Models\QaPilotMilestone;
 use App\Models\QaSignOff;
+use Database\Seeders\QaPilotMilestoneSeeder;
 use Database\Seeders\QaPilotSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -62,7 +63,10 @@ class QaPilotTest extends TestCase
         $this->get('/qa-pilot?tab=pilot')
             ->assertOk()
             ->assertSee('4-Week QA Pilot Tracker')
-            ->assertSee('Week 1');
+            ->assertSee('Week 1 — Baseline & Tooling Freeze')
+            ->assertSee('Week 4 — Pilot Review, KPI Audit & Full Rollout');
+
+        $this->assertSame(12, QaPilotMilestone::query()->count());
 
         $this->get('/qa-pilot?tab=guide')
             ->assertOk()
@@ -79,6 +83,22 @@ class QaPilotTest extends TestCase
             ->assertSee('Recommended Fix / Approach')
             ->assertSee('BR-NAV-012')
             ->assertSee('live-co002-checkout-404.svg');
+    }
+
+    public function test_pilot_tracker_renders_weeks_without_demo_runs(): void
+    {
+        $this->seed(QaPilotMilestoneSeeder::class);
+        $this->seed(QaPilotMilestoneSeeder::class);
+
+        $this->get('/qa-pilot?tab=pilot')
+            ->assertOk()
+            ->assertSee('Week 1 — Baseline & Tooling Freeze')
+            ->assertSee('Week 2 — Dev & Pre-Deploy Gate Integration')
+            ->assertSee('Week 3 — Coverage Expansion')
+            ->assertSee('Week 4 — Pilot Review, KPI Audit & Full Rollout')
+            ->assertDontSee('No pilot milestones are stored for this desk yet.');
+
+        $this->assertSame(12, QaPilotMilestone::query()->count());
     }
 
     public function test_logging_a_critical_defect_flips_release_gate_to_no_go(): void

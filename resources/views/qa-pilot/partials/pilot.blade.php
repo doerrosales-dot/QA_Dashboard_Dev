@@ -37,7 +37,7 @@
     <p class="mt-1 text-sm text-muted">Click any milestone to toggle completion status across Weeks 1–4.</p>
 
     <div class="mt-5 flex flex-col gap-5">
-        @foreach ($milestones as $weekNumber => $weekItems)
+        @forelse ($milestones as $weekNumber => $weekItems)
             @php
                 $doneCount = $weekItems->where('completed', true)->count();
                 $totalCount = $weekItems->count();
@@ -73,6 +73,8 @@
                     @endforeach
                 </ul>
             </div>
-        @endforeach
+        @empty
+            <p class="text-sm text-muted">No pilot milestones are stored for this desk yet.</p>
+        @endforelse
     </div>
 </section>
