@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" role="img" aria-label="QA-PS-001 five-layer release pipeline flowchart">
+  <defs>
+    <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6b6358"/>
+    </marker>
+    <style>
+      .box { fill: #f6f1e8; stroke: #c4b8a5; stroke-width: 1.5; }
+      .layer { fill: #fff7ed; stroke: #9a3412; stroke-width: 1.6; }
+      .gate-go { fill: #ecfdf5; stroke: #047857; stroke-width: 1.8; }
+      .gate-cond { fill: #fffbeb; stroke: #b45309; stroke-width: 1.8; }
+      .gate-nogo { fill: #fef2f2; stroke: #b91c1c; stroke-width: 1.8; }
+      .title { font: 700 13px Georgia, 'Times New Roman', serif; fill: #221e1a; }
+      .sub { font: 11px Consolas, 'Courier New', monospace; fill: #5c554d; }
+      .lbl { font: 10px Georgia, 'Times New Roman', serif; fill: #6b6358; }
+      .flow { stroke: #6b6358; stroke-width: 1.6; fill: none; marker-end: url(#arrow2); }
+    </style>
+  </defs>
+
+  <text x="20" y="28" class="title" font-size="16">QA-PS-001  Five-Layer Release Pipeline</text>
+  <text x="20" y="48" class="lbl">Storefront verification ’ dashboard gate ’ triage ’ sign-off</text>
+
+  <!-- Layers stacked -->
+  <rect x="40" y="70" width="420" height="48" rx="8" class="layer"/>
+  <text x="55" y="90" class="title">1 · Static &amp; Unit</text>
+  <text x="55" y="108" class="sub">TypeScript · ESLint · Vitest (every PR)</text>
+
+  <rect x="40" y="132" width="420" height="48" rx="8" class="layer"/>
+  <text x="55" y="152" class="title">2 · Automated Deploy-Check</text>
+  <text x="55" y="170" class="sub">7 suites · ~681 assertions · Local / Dev / Live</text>
+
+  <rect x="40" y="194" width="420" height="48" rx="8" class="layer"/>
+  <text x="55" y="214" class="title">3 · Playwright E2E Smoke</text>
+  <text x="55" y="232" class="sub">Health · ChunkLoadError · soft-404 · crawl</text>
+
+  <rect x="40" y="256" width="420" height="48" rx="8" class="layer"/>
+  <text x="55" y="276" class="title">4 · Automated Reporting</text>
+  <text x="55" y="294" class="sub">Post-Deploy PDF · Failed Tests PDF · Trello summary</text>
+
+  <rect x="40" y="318" width="420" height="48" rx="8" class="layer"/>
+  <text x="55" y="338" class="title">5 · Manual Exploratory Sign-Off</text>
+  <text x="55" y="356" class="sub">Wallets · freight · Cloudflare · real browser</text>
+
+  <line x1="250" y1="118" x2="250" y2="132" class="flow"/>
+  <line x1="250" y1="180" x2="250" y2="194" class="flow"/>
+  <line x1="250" y1="242" x2="250" y2="256" class="flow"/>
+  <line x1="250" y1="304" x2="250" y2="318" class="flow"/>
+
+  <!-- Gate panel -->
+  <text x="520" y="88" class="title">Release Gate (open defects)</text>
+
+  <rect x="520" y="105" width="360" height="52" rx="8" class="gate-nogo"/>
+  <text x="700" y="127" text-anchor="middle" class="title">NO-GO</text>
+  <text x="700" y="145" text-anchor="middle" class="sub">Any open Critical</text>
+
+  <rect x="520" y="172" width="360" height="52" rx="8" class="gate-cond"/>
+  <text x="700" y="194" text-anchor="middle" class="title">CONDITIONAL</text>
+  <text x="700" y="212" text-anchor="middle" class="sub">Major only (no Critical)</text>
+
+  <rect x="520" y="239" width="360" height="52" rx="8" class="gate-go"/>
+  <text x="700" y="261" text-anchor="middle" class="title">GO</text>
+  <text x="700" y="279" text-anchor="middle" class="sub">Zero Critical &amp; zero Major</text>
+
+  <path d="M460 280 H500" class="flow"/>
+  <text x="500" y="272" class="lbl">defects</text>
+
+  <!-- Downstream -->
+  <rect x="520" y="330" width="170" height="70" rx="8" class="box"/>
+  <text x="605" y="358" text-anchor="middle" class="title">Triage</text>
+  <text x="605" y="376" text-anchor="middle" class="sub">severity · SLA</text>
+  <text x="605" y="392" text-anchor="middle" class="sub">diagnostics</text>
+
+  <rect x="710" y="330" width="170" height="70" rx="8" class="box"/>
+  <text x="795" y="358" text-anchor="middle" class="title">Sign-Off</text>
+  <text x="795" y="376" text-anchor="middle" class="sub">DeskActor audit</text>
+  <text x="795" y="392" text-anchor="middle" class="sub">/qa-pilot?tab=signoff</text>
+
+  <line x1="700" y1="291" x2="605" y2="330" class="flow"/>
+  <line x1="700" y1="291" x2="795" y2="330" class="flow"/>
+
+  <rect x="40" y="420" width="840" height="110" rx="10" fill="#faf7f2" stroke="#c4b8a5" stroke-width="1.5"/>
+  <text x="60" y="448" class="title">Dashboard runner path (simulation by default)</text>
+  <text x="60" y="472" class="sub">deploy_check · playwright_smoke · chunk_check · seo_redirect_check · compile_pdf</text>
+  <text x="60" y="494" class="lbl">QA_SIMULATION_MODE=true ’ QaDeployCheckPlan / QaSuiteRunner (in-desk catalog)</text>
+  <text x="60" y="514" class="lbl">QA_SIMULATION_MODE=false ’ live storefront worker (pnpm / Playwright) when connected</text>
+</svg>

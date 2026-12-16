@@ -3,7 +3,7 @@
 **Project:** PlumbersStock.com QA System & Release Management Dashboard (`QA-PS-001`)  
 **Repository:** `https://github.com/doerrosales-dot/QA_Dashboard_Dev`  
 **Stack:** Laravel 13 · PHP 8.3 · SQLite · Tailwind CSS v4 · Vite 8  
-**Document Version:** 1.2 · December 16, 2026
+**Document Version:** 1.4 · December 16, 2026
 
 ---
 
@@ -11,13 +11,81 @@
 
 The **QA Dashboard** is a centralized web application for tracking bugs and non-bug project work from Trello, managing QA documentation, logging Excel-aligned incident bug reports with email delivery, running and comparing release-gate suites, diagnosing errors with replication steps, and recording manual release sign-offs for **PlumbersStock.com (PSLite)**.
 
+### 1.1 System flowcharts
+
+#### Site architecture
+
+Operator entry through `/login`, then the `auth.desk` session guard opens the desk modules (Bug List, Project List, Documents, Bug Reports, QA System Pilot) plus Diagnostics and Saved Triages.
+
+![QA Dashboard site architecture flowchart](public/images/docs/site-architecture.png)
+
+#### Five-layer release pipeline
+
+Layers 1–5 verify the storefront; open defects drive the live **NO-GO / CONDITIONAL / GO** gate; triage and sign-off close the loop in the Pilot desk.
+
+![QA-PS-001 five-layer release pipeline flowchart](public/images/docs/release-pipeline.png)
+
+#### Runner & scheduler
+
+Manual SSE suite runs and cron-driven schedules both execute through `QaSuiteRunner`, then may fire `QaWebhookDispatcher` alerts.
+
+![Test runner and scheduler flowchart](public/images/docs/runner-scheduler.png)
+
 ---
 
-## 2. Authentication & Security
+## 2. Site instructions (visual aides)
+
+Use this section as the operator how-to. Pair it with the [Visual Walkthrough](QA_Dashboard_Visual_Walkthrough.pdf) for live page screenshots.
+
+### 2.1 How to sign in
+
+1. Open `/login` (local default `http://127.0.0.1:8471/login`).
+2. **Operator path:** enter email (`qa.lead@desk.local`) + password `admin`.
+3. **Shared path:** leave email blank, enter **name**, **role**, and password `admin`.
+4. Click **Open QA Dashboard**. The header shows the current `DeskActor`.
+
+![How to sign in flowchart](public/images/docs/how-to-login.png)
+
+### 2.2 Daily desk workflow
+
+Recommended order for a release-day or triage shift:
+
+1. Sign in → 2. Sync **Bug List** → 3. Review **Project List** → 4. Upload/read **Documents** → 5. Check Pilot **gate** → 6. **Run** a suite → 7. **Compare** runs → 8. **Triage** defects → 9. Fill **Diagnostics** → 10–11. Log & email **Bug Reports** → 12. Record **Sign-off**.
+
+![Daily desk workflow flowchart](public/images/docs/daily-desk-workflow.png)
+
+### 2.3 Bug Reports — create and send
+
+1. Open `/bug-reports` → **Recipients** → add emails.
+2. **New report** → fill Excel-aligned fields (Test Case ID, Module, Procedure, Expected/Actual, etc.).
+3. Attach up to 5 screenshots → **Save Bug Report**.
+4. In **Send reports**, select reports + recipients → **Send Bug Reports**.
+5. With `MAIL_MAILER=smtp`, mail goes to inboxes; with `log`, check `storage/logs/laravel.log` (UI shows a warning).
+
+![Bug report create and send flowchart](public/images/docs/bug-report-flow.png)
+
+### 2.4 Defect triage loop
+
+1. From a suite failure (or manual find), open **Defect Triage** (`/qa-pilot?tab=defects`).
+2. Set severity, ownership, status, SLA.
+3. Use **Copy Trello Summary** / Markdown modal — paste into Trello yourself (no auto card create).
+4. Complete **Error Diagnostics** (steps, cause, fix, screenshot).
+5. Confirm the record on **Saved Triages**.
+6. Watch the overview **gate**: Critical → NO-GO, Major only → CONDITIONAL, none → GO.
+
+![Defect triage loop flowchart](public/images/docs/triage-loop.png)
+
+### 2.5 Local setup & start
+
+![Local setup and start flowchart](public/images/docs/local-setup.png)
+
+---
+
+## 3. Authentication & Security
 
 - **Login (`/login`)** supports two paths:
-  1. **Operator account** — email + password (seed with `php artisan db:seed --class=DeskOperatorSeeder`; defaults include `qa.lead@desk.local` / `password`).
-  2. **Shared desk password** — `ADMIN_PASSWORD` in `.env` (plaintext or bcrypt), plus required **name** and **role** so actions are attributable.
+  1. **Operator account** — email + password (seed with `php artisan db:seed --class=DeskOperatorSeeder`; defaults include `qa.lead@desk.local` / `admin`).
+  2. **Shared desk password** — `ADMIN_PASSWORD` in `.env` (default `admin`; plaintext or bcrypt), plus required **name** and **role** so actions are attributable.
 - Session stores `desk.authenticated`, `desk.actor_name`, and `desk.actor_role` (`DeskActor`). The header shows the current operator.
 - **Session Guard:** Custom `auth.desk` middleware protects all dashboard routes.
 - **CSRF & Cross-Site Protection:** `RejectCrossSiteWrites` middleware and Laravel CSRF tokens protect write operations.
@@ -26,16 +94,16 @@ The **QA Dashboard** is a centralized web application for tracking bugs and non-
 
 ---
 
-## 3. Site Pages & Features
+## 4. Site Pages & Features
 
-### 3.1 Bug List (`/`)
+### 4.1 Bug List (`/`)
 - **Trello Integration:** Syncs open cards labeled `bug` or `bugfix` from the configured Trello board (default: `DevDenPH Scrum Board`, ID `5oj0clmi`). Falls back to sample board data when Trello credentials are not configured.
 - **KPIs:** Open cards, Bugs, Bugfixes, **Completion** (`bugfixes ÷ (bugs + bugfixes)`), and Overdue.
 - **Bug & Bugfix Trend Chart:** Interactive line chart for **Day**, **Week**, or **Quarter**, with a completion-rate series.
 - **Search & Filters:** Keyword, Trello list, due state, label (`bug` / `bugfix`), and sort.
 - **Card Details & Comments:** Markdown descriptions (sanitized), checklists, attachments, and comments back to Trello when a write-capable token is configured.
 
-### 3.2 Project List (`/projects`)
+### 4.2 Project List (`/projects`)
 - Lists **non-bug** Trello cards whose custom field **Type** is one of:
   - `Marketplaces`
   - `PS & SWP: Frontend`
@@ -46,18 +114,18 @@ The **QA Dashboard** is a centralized web application for tracking bugs and non-
 - Same search / list / due / sort filters as Bug List; Sync returns here when used from this page.
 - Opening a project card keeps **Project List** highlighted (`?from=projects`).
 
-### 3.3 Documents (`/documents`)
+### 4.3 Documents (`/documents`)
 - **Multi-File Upload:** PDF, Word, Markdown, text, and related office formats (up to 20 MB each, up to 20 files).
 - **Full-Screen Reader:** PDF iframe preview; text/Markdown book view; download for unsupported preview types.
 
-### 3.4 Bug Reports (`/bug-reports`)
+### 4.4 Bug Reports (`/bug-reports`)
 - Excel-aligned **QA Report Tracking Table** fields: Test Case ID, Module / Feature, Description, Status, Page Link, Test Procedure, Expected / Actual Result, Conclusion, Environment, Tester, Test Date, Remarks.
 - Optional **screenshots** (PNG/JPG/WebP) attached to incident emails.
 - **Recipient List** with Select all / Clear helpers; send selected reports by email.
 - Subject: `[QA] Incident Report - {Test Case ID} [{Status}]`.
 - Configure real delivery with SMTP. `MAIL_MAILER=log` writes to `storage/logs/laravel.log` and shows a UI warning.
 
-### 3.5 QA System Pilot (`/qa-pilot`)
+### 4.5 QA System Pilot (`/qa-pilot`)
 Nine modules in the left sidebar. A **Simulation mode** banner appears when `QA_SIMULATION_MODE=true` (default): runner tiles and schedules use the in-desk catalog (`QaDeployCheckPlan` / `QaSuiteRunner`), not a live pnpm/Playwright checkout.
 
 1. **Dashboard & Release Gate (`overview`):**
@@ -77,21 +145,21 @@ Nine modules in the left sidebar. A **Simulation mode** banner appears when `QA_
 8. **4-Week Pilot (`pilot`):** Milestone checklist Weeks 1–4.
 9. **QA-PS-001 SOP (`guide`):** 5-Layer pipeline reference.
 
-### 3.6 Error Diagnostics (`/error-diagnostics`)
+### 4.6 Error Diagnostics (`/error-diagnostics`)
 Business Rule ID, expected/actual, steps to replicate, cause/fix, stack trace, screenshot lightbox & upload.
 
-### 3.7 Saved Triages (`/saved-triages`)
+### 4.7 Saved Triages (`/saved-triages`)
 Filterable ledger of triaged defects with KPI counts.
 
 ---
 
-## 4. Environment Variables
+## 5. Environment Variables
 
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
 | `APP_KEY` | Yes | Auto-generated if omitted | Laravel encryption key |
 | `APP_URL` | Yes | `http://127.0.0.1:8471` | Public base URL |
-| `ADMIN_PASSWORD` | No* | *(none)* | Shared login password (*or* seed operator users) |
+| `ADMIN_PASSWORD` | No* | `admin` | Shared login password (*or* seed operator users) |
 | `DB_CONNECTION` | No | `sqlite` | `sqlite`, `mysql`, `pgsql` |
 | `DB_DATABASE` | No | `database/database.sqlite` | SQLite path or DB name |
 | `QUEUE_CONNECTION` | No | `database` (example) | Use `database` for scheduled suite jobs |
@@ -106,7 +174,7 @@ Filterable ledger of triaged defects with KPI counts.
 
 ---
 
-## 5. Running Locally
+## 6. Running Locally
 
 ### Prerequisites
 - PHP 8.3+ · Composer 2+ · Node.js 20+ & npm
@@ -141,7 +209,7 @@ CI: `.github/workflows/tests.yml` on push/PR to `main`.
 
 ---
 
-## 6. Deployment
+## 7. Deployment
 
 ### Option A: Render (Blueprint)
 Includes `Dockerfile`, `docker-entrypoint.sh`, `render.yaml`.
@@ -160,7 +228,7 @@ Includes `Dockerfile`, `docker-entrypoint.sh`, `render.yaml`.
 
 ---
 
-## 7. Related Documentation
+## 8. Related Documentation
 
 | Document | Files |
 | :--- | :--- |

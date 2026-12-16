@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-label="Bug report create and send flowchart">
+  <defs>
+    <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#6b6358"/></marker>
+    <style>
+      .box{fill:#f6f1e8;stroke:#c4b8a5;stroke-width:1.5}
+      .key{fill:#221e1a;stroke:#221e1a}
+      .acc{fill:#fff7ed;stroke:#9a3412;stroke-width:1.8}
+      .ok{fill:#ecfdf5;stroke:#047857;stroke-width:1.8}
+      .t{font:700 12px Georgia,'Times New Roman',serif;fill:#221e1a}
+      .ti{font:700 12px Georgia,'Times New Roman',serif;fill:#f6f1e8}
+      .s{font:10px Consolas,'Courier New',monospace;fill:#5c554d}
+      .si{font:10px Consolas,'Courier New',monospace;fill:#ddd4c6}
+      .l{font:10px Georgia,'Times New Roman',serif;fill:#6b6358}
+      .f{stroke:#6b6358;stroke-width:1.6;fill:none;marker-end:url(#a3)}
+    </style>
+  </defs>
+  <text x="20" y="28" class="t" font-size="16">Site instructions  Bug Reports (create ’ email)</text>
+  <text x="20" y="48" class="l">Excel-aligned incident tracking at /bug-reports</text>
+
+  <rect x="30" y="80" width="150" height="64" rx="8" class="key"/>
+  <text x="105" y="106" text-anchor="middle" class="ti">Open Bug Reports</text>
+  <text x="105" y="124" text-anchor="middle" class="si">/bug-reports</text>
+
+  <rect x="210" y="80" width="150" height="64" rx="8" class="acc"/>
+  <text x="285" y="106" text-anchor="middle" class="t">Add recipients</text>
+  <text x="285" y="124" text-anchor="middle" class="s">email + optional name</text>
+
+  <rect x="390" y="80" width="150" height="64" rx="8" class="box"/>
+  <text x="465" y="106" text-anchor="middle" class="t">New report</text>
+  <text x="465" y="124" text-anchor="middle" class="s">TC ID · module · steps</text>
+
+  <rect x="570" y="80" width="150" height="64" rx="8" class="box"/>
+  <text x="645" y="106" text-anchor="middle" class="t">Attach shots</text>
+  <text x="645" y="124" text-anchor="middle" class="s">PNG/JPG/WebP d5</text>
+
+  <rect x="750" y="80" width="140" height="64" rx="8" class="box"/>
+  <text x="820" y="106" text-anchor="middle" class="t">Save report</text>
+  <text x="820" y="124" text-anchor="middle" class="s">Stored · Unsent</text>
+
+  <line x1="180" y1="112" x2="210" y2="112" class="f"/>
+  <line x1="360" y1="112" x2="390" y2="112" class="f"/>
+  <line x1="540" y1="112" x2="570" y2="112" class="f"/>
+  <line x1="720" y1="112" x2="750" y2="112" class="f"/>
+
+  <rect x="210" y="210" width="200" height="70" rx="8" class="box"/>
+  <text x="310" y="238" text-anchor="middle" class="t">Select reports</text>
+  <text x="310" y="256" text-anchor="middle" class="s">Saved reports list</text>
+  <text x="310" y="272" text-anchor="middle" class="s">Select all / Clear</text>
+
+  <rect x="450" y="210" width="200" height="70" rx="8" class="box"/>
+  <text x="550" y="238" text-anchor="middle" class="t">Select recipients</text>
+  <text x="550" y="256" text-anchor="middle" class="s">Check boxes</text>
+  <text x="550" y="272" text-anchor="middle" class="s">Select all / Clear</text>
+
+  <rect x="690" y="210" width="180" height="70" rx="8" class="acc"/>
+  <text x="780" y="238" text-anchor="middle" class="t">Send Bug Reports</text>
+  <text x="780" y="256" text-anchor="middle" class="s">Subject: [QA] Incident&</text>
+  <text x="780" y="272" text-anchor="middle" class="s">shots attached</text>
+
+  <path d="M820 144 V180 H310" class="f"/>
+  <line x1="310" y1="180" x2="310" y2="210" class="f"/>
+  <line x1="410" y1="245" x2="450" y2="245" class="f"/>
+  <line x1="650" y1="245" x2="690" y2="245" class="f"/>
+
+  <rect x="210" y="330" width="280" height="60" rx="8" class="ok"/>
+  <text x="350" y="355" text-anchor="middle" class="t">SMTP configured ’ inbox delivery</text>
+  <text x="350" y="373" text-anchor="middle" class="s">MAIL_MAILER=smtp + credentials</text>
+
+  <rect x="530" y="330" width="280" height="60" rx="8" class="box"/>
+  <text x="670" y="355" text-anchor="middle" class="t">MAIL_MAILER=log ’ log file only</text>
+  <text x="670" y="373" text-anchor="middle" class="s">storage/logs/laravel.log + UI warning</text>
+
+  <path d="M780 280 V310 H350" class="f"/>
+  <path d="M780 280 V310 H670" class="f"/>
+</svg>

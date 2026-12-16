@@ -15,19 +15,19 @@ class DeskOperatorSeeder extends Seeder
                 'name' => 'QA Lead',
                 'email' => 'qa.lead@desk.local',
                 'role' => 'qa_lead',
-                'password' => 'password',
+                'password' => 'admin',
             ],
             [
                 'name' => 'QA Tester',
                 'email' => 'qa.tester@desk.local',
                 'role' => 'qa_engineer',
-                'password' => 'password',
+                'password' => 'admin',
             ],
             [
                 'name' => 'Ops Approver',
                 'email' => 'ops@desk.local',
                 'role' => 'ops_approver',
-                'password' => 'password',
+                'password' => 'admin',
             ],
         ];
 

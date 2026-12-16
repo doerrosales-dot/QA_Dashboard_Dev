@@ -19,6 +19,7 @@ if ($raw === false) {
     exit(1);
 }
 
+$projectRoot = realpath(dirname($mdPath)) ?: dirname($mdPath);
 $lines = preg_split("/\r\n|\n|\r/", $raw) ?: [];
 $body = [];
 $inCode = false;
@@ -123,6 +124,49 @@ foreach ($lines as $line) {
 
         continue;
     }
+    if (preg_match('/^!\[(.*?)\]\((.+?)\)$/', trim($line), $m)) {
+        $flushPara();
+        $closeTable();
+        $alt = htmlspecialchars($m[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $src = $m[2];
+        $resolved = null;
+        if (! preg_match('#^(https?:)?//#i', $src) && ! str_starts_with($src, 'file:') && ! str_starts_with($src, 'data:')) {
+            $candidate = $projectRoot.DIRECTORY_SEPARATOR.str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $src);
+            $resolved = realpath($candidate) ?: null;
+        }
+
+        // Chrome --print-to-pdf often blocks local <img src="file://...">; inline SVGs and data-URI rasters.
+        if ($resolved !== null && str_ends_with(strtolower($resolved), '.svg')) {
+            $svg = file_get_contents($resolved);
+            if ($svg !== false) {
+                $svg = preg_replace('/<\?xml.*?\?>/i', '', $svg) ?? $svg;
+                $body[] = '<figure class="diagram" role="img" aria-label="'.$alt.'">'.$svg.'<figcaption>'.$alt.'</figcaption></figure>';
+
+                continue;
+            }
+        }
+
+        if ($resolved !== null && preg_match('/\.(png|jpe?g|webp|gif)$/i', $resolved)) {
+            $bytes = file_get_contents($resolved);
+            if ($bytes !== false) {
+                $mime = match (strtolower(pathinfo($resolved, PATHINFO_EXTENSION))) {
+                    'jpg', 'jpeg' => 'image/jpeg',
+                    'webp' => 'image/webp',
+                    'gif' => 'image/gif',
+                    default => 'image/png',
+                };
+                $dataUri = 'data:'.$mime.';base64,'.base64_encode($bytes);
+                $body[] = '<figure class="diagram"><img src="'.$dataUri.'" alt="'.$alt.'"><figcaption>'.$alt.'</figcaption></figure>';
+
+                continue;
+            }
+        }
+
+        $href = htmlspecialchars($src, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $body[] = '<figure class="diagram"><p><em>Missing diagram:</em> '.$alt.' (<code>'.$href.'</code>)</p></figure>';
+
+        continue;
+    }
     if (trim($line) === '') {
         $flushPara();
 
@@ -159,6 +203,9 @@ $html = <<<HTML
   pre { background: #f6f1e8; border: 1px solid #ddd4c6; padding: 8px; white-space: pre-wrap; }
   hr { border: 0; border-top: 1px solid #ddd4c6; margin: 16px 0; }
   a { color: #9a3412; }
+  figure.diagram { margin: 12px 0 18px; page-break-inside: avoid; border: 1px solid #ddd4c6; background: #fff; padding: 8px; }
+  figure.diagram img, figure.diagram > svg { width: 100%; height: auto; display: block; }
+  figure.diagram figcaption { font-size: 9pt; color: #6b6358; margin-top: 6px; font-style: italic; }
 </style>
 </head>
 <body>

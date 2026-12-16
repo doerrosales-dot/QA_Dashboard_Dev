@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" role="img" aria-label="How to sign in flowchart">
+  <defs>
+    <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#6b6358"/></marker>
+    <style>
+      .box{fill:#f6f1e8;stroke:#c4b8a5;stroke-width:1.5}
+      .key{fill:#221e1a;stroke:#221e1a}
+      .acc{fill:#fff7ed;stroke:#9a3412;stroke-width:1.8}
+      .ok{fill:#ecfdf5;stroke:#047857;stroke-width:1.8}
+      .t{font:700 13px Georgia,'Times New Roman',serif;fill:#221e1a}
+      .ti{font:700 12px Georgia,'Times New Roman',serif;fill:#f6f1e8}
+      .s{font:11px Consolas,'Courier New',monospace;fill:#5c554d}
+      .si{font:10px Consolas,'Courier New',monospace;fill:#ddd4c6}
+      .l{font:10px Georgia,'Times New Roman',serif;fill:#6b6358}
+      .f{stroke:#6b6358;stroke-width:1.6;fill:none;marker-end:url(#a1)}
+    </style>
+  </defs>
+  <text x="20" y="28" class="t" font-size="16">Site instructions  How to sign in</text>
+  <text x="20" y="48" class="l">Two paths: named operator account, or shared desk password + name/role</text>
+
+  <rect x="40" y="70" width="160" height="50" rx="8" class="key"/>
+  <text x="120" y="92" text-anchor="middle" class="ti">1. Open /login</text>
+  <text x="120" y="108" text-anchor="middle" class="si">http://127.0.0.1:8471</text>
+
+  <rect x="250" y="70" width="180" height="50" rx="8" class="acc"/>
+  <text x="340" y="92" text-anchor="middle" class="t">2. Choose path</text>
+  <text x="340" y="108" text-anchor="middle" class="s">email filled? ’ operator</text>
+
+  <line x1="200" y1="95" x2="250" y2="95" class="f"/>
+
+  <!-- Operator path -->
+  <rect x="80" y="170" width="280" height="70" rx="8" class="box"/>
+  <text x="220" y="195" text-anchor="middle" class="t">A · Operator account</text>
+  <text x="220" y="214" text-anchor="middle" class="s">Email: qa.lead@desk.local</text>
+  <text x="220" y="230" text-anchor="middle" class="s">Password: admin  (name/role optional)</text>
+
+  <!-- Shared path -->
+  <rect x="420" y="170" width="340" height="70" rx="8" class="box"/>
+  <text x="590" y="195" text-anchor="middle" class="t">B · Shared desk password</text>
+  <text x="590" y="214" text-anchor="middle" class="s">Leave email blank · Name + Role required</text>
+  <text x="590" y="230" text-anchor="middle" class="s">Password: admin  (ADMIN_PASSWORD)</text>
+
+  <path d="M310 120 V150 H220" class="f"/>
+  <path d="M370 120 V150 H590" class="f"/>
+
+  <rect x="280" y="290" width="360" height="70" rx="8" class="ok"/>
+  <text x="460" y="318" text-anchor="middle" class="t">3. Open QA Dashboard</text>
+  <text x="460" y="338" text-anchor="middle" class="s">Session stores DeskActor · header shows who is signed in</text>
+
+  <path d="M220 240 V270 H460" class="f"/>
+  <path d="M590 240 V270 H460" class="f"/>
+  <line x1="460" y1="270" x2="460" y2="290" class="f"/>
+</svg>

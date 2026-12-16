@@ -17,7 +17,7 @@ php artisan key:generate
 php artisan serve --host=127.0.0.1 --port=8471
 ```
 
-Open `http://127.0.0.1:8471`. The desk starts at `/login` and stays locked until `ADMIN_PASSWORD` is set in `.env`.
+Open `http://127.0.0.1:8471`. The desk starts at `/login`. Default shared password is `admin` (`ADMIN_PASSWORD`); seeded operators use the same password.
 
 ## Connect Trello
 

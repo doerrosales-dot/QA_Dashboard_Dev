@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-label="Runner and scheduler flowchart">
+  <defs>
+    <marker id="arrow3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6b6358"/>
+    </marker>
+    <style>
+      .box { fill: #f6f1e8; stroke: #c4b8a5; stroke-width: 1.5; }
+      .box-key { fill: #221e1a; stroke: #221e1a; }
+      .box-accent { fill: #fff7ed; stroke: #9a3412; stroke-width: 1.8; }
+      .title { font: 700 13px Georgia, 'Times New Roman', serif; fill: #221e1a; }
+      .title-inv { font: 700 12px Georgia, 'Times New Roman', serif; fill: #f6f1e8; }
+      .sub { font: 11px Consolas, 'Courier New', monospace; fill: #5c554d; }
+      .sub-inv { font: 10px Consolas, 'Courier New', monospace; fill: #ddd4c6; }
+      .lbl { font: 10px Georgia, 'Times New Roman', serif; fill: #6b6358; }
+      .flow { stroke: #6b6358; stroke-width: 1.6; fill: none; marker-end: url(#arrow3); }
+    </style>
+  </defs>
+
+  <text x="20" y="28" class="title" font-size="16">Test Runner &amp; Scheduler Flow</text>
+  <text x="20" y="48" class="lbl">Manual SSE runs and cron-driven scheduled suites</text>
+
+  <!-- Manual path -->
+  <rect x="40" y="80" width="200" height="58" rx="8" class="box-key"/>
+  <text x="140" y="104" text-anchor="middle" class="title-inv">Operator Run Suite</text>
+  <text x="140" y="122" text-anchor="middle" class="sub-inv">/qa-pilot?tab=runner</text>
+
+  <rect x="280" y="80" width="200" height="58" rx="8" class="box-accent"/>
+  <text x="380" y="104" text-anchor="middle" class="title">SSE Live Console</text>
+  <text x="380" y="122" text-anchor="middle" class="sub">stream · stop · history</text>
+
+  <rect x="520" y="80" width="200" height="58" rx="8" class="box"/>
+  <text x="620" y="104" text-anchor="middle" class="title">QaSuiteRunner</text>
+  <text x="620" y="122" text-anchor="middle" class="sub">catalog / worker</text>
+
+  <rect x="760" y="80" width="140" height="58" rx="8" class="box"/>
+  <text x="830" y="104" text-anchor="middle" class="title">QaTestRun</text>
+  <text x="830" y="122" text-anchor="middle" class="sub">history row</text>
+
+  <line x1="240" y1="109" x2="280" y2="109" class="flow"/>
+  <line x1="480" y1="109" x2="520" y2="109" class="flow"/>
+  <line x1="720" y1="109" x2="760" y2="109" class="flow"/>
+
+  <!-- Scheduled path -->
+  <rect x="40" y="220" width="160" height="58" rx="8" class="box"/>
+  <text x="120" y="244" text-anchor="middle" class="title">schedule:run</text>
+  <text x="120" y="262" text-anchor="middle" class="sub">cron / work</text>
+
+  <rect x="230" y="220" width="200" height="58" rx="8" class="box-accent"/>
+  <text x="330" y="244" text-anchor="middle" class="title">qa:dispatch-due-schedules</text>
+  <text x="330" y="262" text-anchor="middle" class="sub">due QaScheduledJob</text>
+
+  <rect x="460" y="220" width="200" height="58" rx="8" class="box"/>
+  <text x="560" y="244" text-anchor="middle" class="title">RunScheduledQaSuite</text>
+  <text x="560" y="262" text-anchor="middle" class="sub">queued job</text>
+
+  <rect x="690" y="220" width="190" height="58" rx="8" class="box"/>
+  <text x="785" y="244" text-anchor="middle" class="title">queue:work</text>
+  <text x="785" y="262" text-anchor="middle" class="sub">executes suite</text>
+
+  <line x1="200" y1="249" x2="230" y2="249" class="flow"/>
+  <line x1="430" y1="249" x2="460" y2="249" class="flow"/>
+  <line x1="660" y1="249" x2="690" y2="249" class="flow"/>
+
+  <!-- Merge to webhook -->
+  <rect x="300" y="330" width="320" height="58" rx="8" class="box-key"/>
+  <text x="460" y="354" text-anchor="middle" class="title-inv">QaWebhookDispatcher</text>
+  <text x="460" y="372" text-anchor="middle" class="sub-inv">NO-GO · regression · pass-rate · scheduled fail</text>
+
+  <path d="M830 138 V300 H460" class="flow"/>
+  <path d="M785 278 V300 H460" class="flow"/>
+  <line x1="460" y1="300" x2="460" y2="330" class="flow"/>
+</svg>

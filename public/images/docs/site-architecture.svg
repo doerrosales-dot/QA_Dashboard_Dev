@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 520" role="img" aria-label="QA Dashboard site architecture flowchart">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6b6358"/>
+    </marker>
+    <style>
+      .box { fill: #f6f1e8; stroke: #c4b8a5; stroke-width: 1.5; }
+      .box-key { fill: #221e1a; stroke: #221e1a; }
+      .box-accent { fill: #fff7ed; stroke: #9a3412; stroke-width: 1.8; }
+      .title { font: 700 13px Georgia, 'Times New Roman', serif; fill: #221e1a; }
+      .title-inv { font: 700 13px Georgia, 'Times New Roman', serif; fill: #f6f1e8; }
+      .sub { font: 11px Consolas, 'Courier New', monospace; fill: #5c554d; }
+      .sub-inv { font: 11px Consolas, 'Courier New', monospace; fill: #ddd4c6; }
+      .lbl { font: 10px Georgia, 'Times New Roman', serif; fill: #6b6358; }
+      .flow { stroke: #6b6358; stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <text x="20" y="28" class="title" font-size="16">QA Dashboard  Site Architecture</text>
+  <text x="20" y="48" class="lbl">Operator entry ’ protected desk modules</text>
+
+  <!-- Login -->
+  <rect x="340" y="70" width="240" height="54" rx="8" class="box-key"/>
+  <text x="460" y="92" text-anchor="middle" class="title-inv">/login</text>
+  <text x="460" y="110" text-anchor="middle" class="sub-inv">Operator or shared password</text>
+
+  <!-- Auth guard -->
+  <rect x="355" y="160" width="210" height="44" rx="8" class="box-accent"/>
+  <text x="460" y="178" text-anchor="middle" class="title">auth.desk + DeskActor</text>
+  <text x="460" y="194" text-anchor="middle" class="sub">session · CSRF · rate limits</text>
+
+  <line x1="460" y1="124" x2="460" y2="160" class="flow"/>
+
+  <!-- Row of main modules -->
+  <rect x="20" y="250" width="160" height="54" rx="8" class="box"/>
+  <text x="100" y="272" text-anchor="middle" class="title">Bug List</text>
+  <text x="100" y="290" text-anchor="middle" class="sub">/</text>
+
+  <rect x="200" y="250" width="160" height="54" rx="8" class="box"/>
+  <text x="280" y="272" text-anchor="middle" class="title">Project List</text>
+  <text x="280" y="290" text-anchor="middle" class="sub">/projects</text>
+
+  <rect x="380" y="250" width="160" height="54" rx="8" class="box"/>
+  <text x="460" y="272" text-anchor="middle" class="title">Documents</text>
+  <text x="460" y="290" text-anchor="middle" class="sub">/documents</text>
+
+  <rect x="560" y="250" width="160" height="54" rx="8" class="box"/>
+  <text x="640" y="272" text-anchor="middle" class="title">Bug Reports</text>
+  <text x="640" y="290" text-anchor="middle" class="sub">/bug-reports</text>
+
+  <rect x="740" y="250" width="160" height="54" rx="8" class="box"/>
+  <text x="820" y="272" text-anchor="middle" class="title">QA System Pilot</text>
+  <text x="820" y="290" text-anchor="middle" class="sub">/qa-pilot</text>
+
+  <!-- fan-out lines -->
+  <path d="M460 204 L460 230" class="flow"/>
+  <path d="M100 230 H820" stroke="#6b6358" stroke-width="1.6" fill="none"/>
+  <line x1="100" y1="230" x2="100" y2="250" class="flow"/>
+  <line x1="280" y1="230" x2="280" y2="250" class="flow"/>
+  <line x1="460" y1="230" x2="460" y2="250" class="flow"/>
+  <line x1="640" y1="230" x2="640" y2="250" class="flow"/>
+  <line x1="820" y1="230" x2="820" y2="250" class="flow"/>
+
+  <!-- Pilot children -->
+  <rect x="560" y="360" width="340" height="130" rx="10" fill="#faf7f2" stroke="#c4b8a5" stroke-width="1.5"/>
+  <text x="730" y="384" text-anchor="middle" class="title">Pilot modules</text>
+  <text x="590" y="410" class="sub">overview · runner · compare · defects</text>
+  <text x="590" y="430" class="sub">artifacts · signoff · alerts · pilot · guide</text>
+  <text x="590" y="458" class="lbl">Diagnostics /saved-triages feed triage loop</text>
+  <text x="590" y="476" class="lbl">Simulation banner when QA_SIMULATION_MODE=true</text>
+
+  <line x1="820" y1="304" x2="820" y2="360" class="flow"/>
+
+  <!-- Diagnostics branch -->
+  <rect x="20" y="360" width="220" height="54" rx="8" class="box"/>
+  <text x="130" y="382" text-anchor="middle" class="title">Error Diagnostics</text>
+  <text x="130" y="400" text-anchor="middle" class="sub">/error-diagnostics</text>
+
+  <rect x="260" y="360" width="220" height="54" rx="8" class="box"/>
+  <text x="370" y="382" text-anchor="middle" class="title">Saved Triages</text>
+  <text x="370" y="400" text-anchor="middle" class="sub">/saved-triages</text>
+
+  <path d="M820 330 H130" stroke="#6b6358" stroke-width="1.4" fill="none" stroke-dasharray="4 3"/>
+  <line x1="130" y1="330" x2="130" y2="360" class="flow"/>
+  <line x1="370" y1="330" x2="370" y2="360" class="flow"/>
+</svg>

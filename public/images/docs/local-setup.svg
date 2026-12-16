@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 360" role="img" aria-label="Local setup and start flowchart">
+  <defs>
+    <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#6b6358"/></marker>
+    <style>
+      .box{fill:#f6f1e8;stroke:#c4b8a5;stroke-width:1.5}
+      .key{fill:#221e1a;stroke:#221e1a}
+      .acc{fill:#fff7ed;stroke:#9a3412;stroke-width:1.8}
+      .ok{fill:#ecfdf5;stroke:#047857;stroke-width:1.8}
+      .t{font:700 11px Georgia,'Times New Roman',serif;fill:#221e1a}
+      .ti{font:700 11px Georgia,'Times New Roman',serif;fill:#f6f1e8}
+      .s{font:9px Consolas,'Courier New',monospace;fill:#5c554d}
+      .si{font:9px Consolas,'Courier New',monospace;fill:#ddd4c6}
+      .l{font:10px Georgia,'Times New Roman',serif;fill:#6b6358}
+      .f{stroke:#6b6358;stroke-width:1.5;fill:none;marker-end:url(#a5)}
+    </style>
+  </defs>
+  <text x="20" y="28" class="t" font-size="16">Site instructions  Local setup &amp; start</text>
+  <text x="20" y="48" class="l">PHP 8.3 · Composer 2 · Node 20+</text>
+
+  <rect x="20" y="70" width="130" height="70" rx="8" class="box"/>
+  <text x="85" y="98" text-anchor="middle" class="t">composer install</text>
+  <text x="85" y="116" text-anchor="middle" class="s">npm install</text>
+  <text x="85" y="130" text-anchor="middle" class="s">npm run build</text>
+
+  <rect x="170" y="70" width="130" height="70" rx="8" class="box"/>
+  <text x="235" y="98" text-anchor="middle" class="t">cp .env.example</text>
+  <text x="235" y="116" text-anchor="middle" class="s">key:generate</text>
+  <text x="235" y="130" text-anchor="middle" class="s">ADMIN_PASSWORD</text>
+
+  <rect x="320" y="70" width="130" height="70" rx="8" class="acc"/>
+  <text x="385" y="98" text-anchor="middle" class="t">migrate --force</text>
+  <text x="385" y="116" text-anchor="middle" class="s">DeskOperatorSeeder</text>
+  <text x="385" y="130" text-anchor="middle" class="s">optional Pilot seed</text>
+
+  <rect x="470" y="70" width="130" height="70" rx="8" class="key"/>
+  <text x="535" y="98" text-anchor="middle" class="ti">php artisan serve</text>
+  <text x="535" y="116" text-anchor="middle" class="si">:8471</text>
+  <text x="535" y="130" text-anchor="middle" class="si">open /login</text>
+
+  <rect x="620" y="70" width="130" height="70" rx="8" class="box"/>
+  <text x="685" y="98" text-anchor="middle" class="t">schedule:work</text>
+  <text x="685" y="116" text-anchor="middle" class="s">(optional)</text>
+  <text x="685" y="130" text-anchor="middle" class="s">due schedules</text>
+
+  <rect x="770" y="70" width="130" height="70" rx="8" class="box"/>
+  <text x="835" y="98" text-anchor="middle" class="t">queue:work</text>
+  <text x="835" y="116" text-anchor="middle" class="s">(optional)</text>
+  <text x="835" y="130" text-anchor="middle" class="s">RunScheduledQaSuite</text>
+
+  <line x1="150" y1="105" x2="170" y2="105" class="f"/>
+  <line x1="300" y1="105" x2="320" y2="105" class="f"/>
+  <line x1="450" y1="105" x2="470" y2="105" class="f"/>
+  <line x1="600" y1="105" x2="620" y2="105" class="f"/>
+  <line x1="750" y1="105" x2="770" y2="105" class="f"/>
+
+  <rect x="20" y="190" width="880" height="140" rx="10" fill="#faf7f2" stroke="#c4b8a5" stroke-width="1.5"/>
+  <text x="40" y="220" class="t">Quick checks after start</text>
+  <text x="40" y="248" class="s">" Default password admin · operators qa.lead@desk.local / admin</text>
+  <text x="40" y="268" class="s">" Empty Pilot/Diagnostics until QaPilotSeeder or you create records</text>
+  <text x="40" y="288" class="s">" Yellow Simulation banner = in-desk suite catalog (expected by default)</text>
+  <text x="40" y="308" class="s">" php artisan test --compact · CI: .github/workflows/tests.yml</text>
+</svg>

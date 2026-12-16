@@ -144,7 +144,7 @@ class LoginTest extends TestCase
             ->withHeader('Sec-Fetch-Site', 'same-origin')
             ->post(route('login.store', absolute: false), [
                 'email' => 'qa.lead@desk.local',
-                'password' => 'password',
+                'password' => 'admin',
             ])
             ->assertRedirect(route('cards.index', absolute: false));
 

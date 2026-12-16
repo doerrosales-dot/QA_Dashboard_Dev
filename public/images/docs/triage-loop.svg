@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" role="img" aria-label="Defect triage and diagnostics loop flowchart">
+  <defs>
+    <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#6b6358"/></marker>
+    <style>
+      .box{fill:#f6f1e8;stroke:#c4b8a5;stroke-width:1.5}
+      .key{fill:#221e1a;stroke:#221e1a}
+      .acc{fill:#fff7ed;stroke:#9a3412;stroke-width:1.8}
+      .nogo{fill:#fef2f2;stroke:#b91c1c;stroke-width:1.8}
+      .cond{fill:#fffbeb;stroke:#b45309;stroke-width:1.8}
+      .go{fill:#ecfdf5;stroke:#047857;stroke-width:1.8}
+      .t{font:700 12px Georgia,'Times New Roman',serif;fill:#221e1a}
+      .ti{font:700 11px Georgia,'Times New Roman',serif;fill:#f6f1e8}
+      .s{font:10px Consolas,'Courier New',monospace;fill:#5c554d}
+      .si{font:10px Consolas,'Courier New',monospace;fill:#ddd4c6}
+      .l{font:10px Georgia,'Times New Roman',serif;fill:#6b6358}
+      .f{stroke:#6b6358;stroke-width:1.6;fill:none;marker-end:url(#a4)}
+    </style>
+  </defs>
+  <text x="20" y="28" class="t" font-size="16">Site instructions  Defect triage loop</text>
+  <text x="20" y="48" class="l">How open defects move through Pilot í Diagnostics í Saved Triages í Gate</text>
+
+  <rect x="40" y="80" width="170" height="64" rx="8" class="key"/>
+  <text x="125" y="106" text-anchor="middle" class="ti">Suite failure / find</text>
+  <text x="125" y="124" text-anchor="middle" class="si">runner or manual</text>
+
+  <rect x="250" y="80" width="170" height="64" rx="8" class="acc"/>
+  <text x="335" y="106" text-anchor="middle" class="t">Defect Triage</text>
+  <text x="335" y="124" text-anchor="middle" class="s">/qa-pilot?tab=defects</text>
+
+  <rect x="460" y="80" width="170" height="64" rx="8" class="box"/>
+  <text x="545" y="106" text-anchor="middle" class="t">Set severity ∑ owner</text>
+  <text x="545" y="124" text-anchor="middle" class="s">Critical / Major / Minor</text>
+
+  <rect x="670" y="80" width="200" height="64" rx="8" class="box"/>
+  <text x="770" y="106" text-anchor="middle" class="t">Copy Trello Markdown</text>
+  <text x="770" y="124" text-anchor="middle" class="s">paste manually (no auto-create)</text>
+
+  <line x1="210" y1="112" x2="250" y2="112" class="f"/>
+  <line x1="420" y1="112" x2="460" y2="112" class="f"/>
+  <line x1="630" y1="112" x2="670" y2="112" class="f"/>
+
+  <rect x="250" y="200" width="200" height="64" rx="8" class="box"/>
+  <text x="350" y="226" text-anchor="middle" class="t">Error Diagnostics</text>
+  <text x="350" y="244" text-anchor="middle" class="s">steps ∑ cause ∑ fix ∑ shot</text>
+
+  <rect x="490" y="200" width="200" height="64" rx="8" class="box"/>
+  <text x="590" y="226" text-anchor="middle" class="t">Saved Triages</text>
+  <text x="590" y="244" text-anchor="middle" class="s">filterable ledger</text>
+
+  <path d="M545 144 V170 H350" class="f"/>
+  <line x1="350" y1="170" x2="350" y2="200" class="f"/>
+  <line x1="450" y1="232" x2="490" y2="232" class="f"/>
+
+  <text x="40" y="310" class="t">Gate impact (open defects only)</text>
+  <rect x="40" y="325" width="260" height="48" rx="8" class="nogo"/>
+  <text x="170" y="354" text-anchor="middle" class="t">NO-GO ê any Critical</text>
+  <rect x="330" y="325" width="260" height="48" rx="8" class="cond"/>
+  <text x="460" y="354" text-anchor="middle" class="t">CONDITIONAL ê Major only</text>
+  <rect x="620" y="325" width="260" height="48" rx="8" class="go"/>
+  <text x="750" y="354" text-anchor="middle" class="t">GO ê zero Critical &amp; Major</text>
+
+  <text x="40" y="395" class="l">Cloudflare 403 / Turnstile on headless probes í Manual Browser Verification (Layer 5), not an automatic crash blocker.</text>
+</svg>
