@@ -4,7 +4,7 @@
 **Product:** PlumbersStock Lite (PSLite) — https://www.plumbersstock.com  
 **Dashboard:** QA Dashboard (`/qa-pilot`)  
 **Repository:** `https://github.com/doerrosales-dot/QA_Dashboard_Dev`  
-**Document Version:** 1.0 · December 14, 2026
+**Document Version:** 1.2 · December 16, 2026
 
 ---
 
@@ -13,6 +13,8 @@
 This document defines the **Quality Assurance (QA) System** and the **4-Week Pilot Plan** for PlumbersStock.com. It describes how releases are verified through a five-layer pipeline, how the automated **Release Gate** is computed, how defects are triaged, and how the pilot rolls out across four weeks with measurable KPIs.
 
 The live operator surface for this plan is the **QA System Pilot** module in the QA Dashboard (`/qa-pilot`).
+
+**Desk execution note:** By default the dashboard runner and scheduled jobs use **simulation mode** (`QA_SIMULATION_MODE=true`) — an in-desk assertion catalog that records gates and history for training and pilot UX. Layers 2–3 in the storefront repo (`pnpm run test:deploy`, Playwright) remain the source of truth for production release evidence until a real suite worker is connected and simulation mode is turned off.
 
 ---
 
@@ -38,8 +40,12 @@ The live operator surface for this plan is the **QA System Pilot** module in the
 | **QA Tester** | Executes suites, logs defects with BR IDs / steps, toggles pilot milestones |
 | **Release Manager** | Schedules pre-deploy Dev and post-deploy Live verification windows |
 | **Frontend / Backend / Edge owners** | Accept triage ownership, fix within SLA, request re-test |
-| **Ops Approver** | Records immutable release sign-off for production |
+| **Ops Approver** | Records release sign-off for production |
 | **Product Owner** | Training, pilot sign-off presentation to Ecommerce Operations |
+
+### 3.1 Dashboard sign-in
+
+Operators sign in with a **named account** (`DeskOperatorSeeder`) or the shared `ADMIN_PASSWORD` plus **name + role**. Audit log entries use `DeskActor` so actions are attributable.
 
 ---
 
@@ -140,7 +146,7 @@ The dashboard generates **copy-ready Markdown** Trello card reports. It does **n
 
 ## 8. Manual Release Sign-Off (Layer 5)
 
-Recorded in `/qa-pilot?tab=signoff` with an immutable audit trail entry.
+Recorded in `/qa-pilot?tab=signoff` with an audit trail entry (`QaAuditLog`, actor from `DeskActor`).
 
 ### 8.1 Real-browser checklist
 
@@ -239,7 +245,7 @@ Related desk pages outside Pilot:
 3. **Post-deploy (Live, ≤15 min)** — Layer 2 + Layer 3 smoke; compile Layer 4 PDFs.  
 4. **Same window** — Triage new defects; attach PDFs to the release card.  
 5. **Production cut** — Complete Layer 5 checklist; record sign-off.  
-6. **Daily** — Scheduled live smoke (e.g. 08:00) and watch webhook alerts.  
+6. **Daily** — Keep Live smoke schedules enabled; host must run `schedule:work` + `queue:work` (or Docker entrypoint loops). Watch webhook alerts for NO-GO / pass-rate / regression.  
 7. **Weekly** — Update pilot milestones; review SLA compliance.  
 
 ---
@@ -262,6 +268,7 @@ The pilot is ready for permanent rollout when:
 | Site Documentation | `SITE_DOCUMENTATION.md` / `QA_Dashboard_Site_Documentation.pdf` |
 | Visual Walkthrough | `QA_Dashboard_Visual_Walkthrough.pdf` |
 | This Pilot Plan | `QA_SYSTEM_AND_PILOT_PLAN.md` / `QA_System_and_Pilot_Plan.pdf` |
+| Runner & Scheduler guide | `RUNNER_SCHEDULER.md` / `Runner_Scheduler.pdf` |
 | In-app SOP | `/qa-pilot?tab=guide` |
 | In-app Pilot Tracker | `/qa-pilot?tab=pilot` |
 | Store business logic (manual checks) | `docs/STORE_BUSINESS_LOGIC.md` (storefront repo) |

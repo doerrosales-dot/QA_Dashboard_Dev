@@ -22,6 +22,10 @@
         </div>
         <div class="flex flex-wrap items-center gap-3">
             <p class="text-sm text-muted">
+                {{ \App\Support\DeskActor::name() }}
+                <span class="text-muted/70">·</span>
+                {{ \App\Support\DeskActor::role() }}
+                <span class="mx-1 text-muted/50">|</span>
                 @if ($error)
                     Trello unavailable
                 @elseif ($source === 'sample')

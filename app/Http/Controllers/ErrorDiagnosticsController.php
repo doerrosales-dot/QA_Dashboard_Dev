@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\QaDefect;
-use Database\Seeders\QaPilotSeeder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -11,8 +10,6 @@ class ErrorDiagnosticsController extends Controller
 {
     public function index(Request $request): View
     {
-        (new QaPilotSeeder)->run();
-
         $search = trim($request->string('q')->toString());
         $severity = $request->string('severity')->toString();
         $ownership = $request->string('ownership')->toString();

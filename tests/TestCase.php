@@ -20,7 +20,11 @@ abstract class TestCase extends BaseTestCase
         ]);
 
         if ($this->authenticateDesk) {
-            $this->withSession(['desk.authenticated' => true]);
+            $this->withSession([
+                'desk.authenticated' => true,
+                'desk.actor_name' => 'Test Operator',
+                'desk.actor_role' => 'QA Engineer',
+            ]);
         }
     }
 }

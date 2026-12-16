@@ -31,14 +31,72 @@
                 <h2 class="font-serif text-2xl text-[#221e1a]">Enter the desk</h2>
                 <p class="mt-2 text-sm leading-6 text-[#5c554d]">
                     @if ($deskConfigured)
-                        Use the shared desk password for this environment.
+                        Sign in with an operator account, or use the shared desk password with your name and role.
                     @else
-                        This desk is locked until a desk password is configured for the environment.
+                        This desk is locked until a desk password or operator account is configured for the environment.
                     @endif
                 </p>
 
                 <form method="POST" action="{{ route('login.store', absolute: false) }}" class="mt-6 flex flex-col gap-5">
                     @csrf
+
+                    <div class="flex flex-col gap-2">
+                        <label for="email" class="text-xs font-medium uppercase tracking-[0.16em] text-[#5c554d]">
+                            Operator email <span class="normal-case tracking-normal text-[#8a8278]">(optional)</span>
+                        </label>
+                        <input
+                            id="email"
+                            name="email"
+                            type="email"
+                            autocomplete="username"
+                            value="{{ old('email') }}"
+                            @disabled(! $deskConfigured)
+                            placeholder="qa.lead@desk.local"
+                            class="border border-[#cbbfae] bg-[#efeae1] px-3 py-2.5 text-[#221e1a] outline-none ring-[#221e1a]/20 transition focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60"
+                            @if ($errors->has('email')) aria-invalid="true" aria-describedby="email-error" @endif
+                        >
+                        @error('email')
+                            <p id="email-error" class="text-sm text-[#9f1239]" role="alert">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="flex flex-col gap-2">
+                            <label for="actor_name" class="text-xs font-medium uppercase tracking-[0.16em] text-[#5c554d]">
+                                Your name
+                            </label>
+                            <input
+                                id="actor_name"
+                                name="actor_name"
+                                type="text"
+                                value="{{ old('actor_name') }}"
+                                @disabled(! $deskConfigured)
+                                placeholder="Required for shared password"
+                                class="border border-[#cbbfae] bg-[#efeae1] px-3 py-2.5 text-[#221e1a] outline-none ring-[#221e1a]/20 transition focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60"
+                                @if ($errors->has('actor_name')) aria-invalid="true" aria-describedby="actor-name-error" @endif
+                            >
+                            @error('actor_name')
+                                <p id="actor-name-error" class="text-sm text-[#9f1239]" role="alert">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="flex flex-col gap-2">
+                            <label for="actor_role" class="text-xs font-medium uppercase tracking-[0.16em] text-[#5c554d]">
+                                Role
+                            </label>
+                            <select
+                                id="actor_role"
+                                name="actor_role"
+                                @disabled(! $deskConfigured)
+                                class="border border-[#cbbfae] bg-[#efeae1] px-3 py-2.5 text-[#221e1a] outline-none ring-[#221e1a]/20 transition focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                <option value="">Select role</option>
+                                @foreach ($roles as $role)
+                                    <option value="{{ $role }}" @selected(old('actor_role') === $role)>{{ $role }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
 
                     <div class="flex flex-col gap-2">
                         <label for="password" class="text-xs font-medium uppercase tracking-[0.16em] text-[#5c554d]">

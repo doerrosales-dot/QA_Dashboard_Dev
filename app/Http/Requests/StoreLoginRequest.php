@@ -2,9 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Models\QaAuditLog;
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class StoreLoginRequest extends FormRequest
@@ -20,29 +24,53 @@ class StoreLoginRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'email' => ['nullable', 'email', 'max:255'],
             'password' => ['required', 'string', 'max:200'],
+            'actor_name' => ['nullable', 'string', 'max:100'],
+            'actor_role' => ['nullable', 'string', Rule::in(QaAuditLog::ROLES)],
         ];
     }
 
-    public function authenticate(): void
+    public function authenticate(): ?User
     {
+        $email = $this->string('email')->toString();
+        $password = (string) $this->input('password', '');
+
+        if ($email !== '') {
+            $user = User::query()->where('email', $email)->first();
+
+            if ($user !== null && Hash::check($password, $user->password)) {
+                Auth::login($user);
+
+                return $user;
+            }
+
+            throw ValidationException::withMessages([
+                'email' => 'Those operator credentials are not correct.',
+            ]);
+        }
+
         $expected = config('desk.password');
 
         if (! is_string($expected) || $expected === '') {
             throw ValidationException::withMessages([
-                'password' => 'This desk is locked until a desk password is configured.',
+                'password' => 'This desk is locked until a desk password or operator account is configured.',
             ]);
         }
 
-        $provided = (string) $this->input('password', '');
-
-        if ($this->matches($expected, $provided)) {
-            return;
+        if (! $this->matches($expected, $password)) {
+            throw ValidationException::withMessages([
+                'password' => 'That desk password is not correct.',
+            ]);
         }
 
-        throw ValidationException::withMessages([
-            'password' => 'That desk password is not correct.',
-        ]);
+        if (! filled($this->input('actor_name')) || ! filled($this->input('actor_role'))) {
+            throw ValidationException::withMessages([
+                'actor_name' => 'Enter your name and role when using the shared desk password.',
+            ]);
+        }
+
+        return null;
     }
 
     protected function passedValidation(): void

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\QaDefect;
 use App\Models\QaPilotMilestone;
 use App\Models\QaSignOff;
+use Database\Seeders\QaPilotSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -14,12 +15,15 @@ class QaPilotTest extends TestCase
 
     public function test_qa_pilot_dashboard_seeds_and_renders_all_modules(): void
     {
+        $this->seed(QaPilotSeeder::class);
+
         $this->get('/qa-pilot')
             ->assertOk()
             ->assertSee('Quality Assurance (QA) System &amp; Pilot Plan - PlumbersStock.com', false)
             ->assertSee('CONDITIONAL')
             ->assertSee('7 Core Functional Suites (Live)')
-            ->assertSee('Manual Browser Verification Required');
+            ->assertSee('Manual Browser Verification Required')
+            ->assertSee('Simulation mode', false);
 
         $this->get('/qa-pilot?tab=runner')
             ->assertOk()
@@ -79,6 +83,8 @@ class QaPilotTest extends TestCase
 
     public function test_logging_a_critical_defect_flips_release_gate_to_no_go(): void
     {
+        $this->seed(QaPilotSeeder::class);
+
         $this->get('/qa-pilot')->assertOk()->assertSee('CONDITIONAL');
 
         $this->withHeader('Sec-Fetch-Site', 'same-origin')
@@ -101,6 +107,8 @@ class QaPilotTest extends TestCase
 
     public function test_user_can_update_defect_triage_and_toggle_milestone_and_record_signoff(): void
     {
+        $this->seed(QaPilotSeeder::class);
+
         $this->get('/qa-pilot')->assertOk();
 
         $defect = QaDefect::query()->firstOrFail();
@@ -147,6 +155,8 @@ class QaPilotTest extends TestCase
 
     public function test_pdf_and_markdown_reports_download_cleanly(): void
     {
+        $this->seed(QaPilotSeeder::class);
+
         $postDeploy = $this->get(route('qa-pilot.reports.post-deployment', absolute: false));
         $postDeploy->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF-1.4', $postDeploy->getContent());
@@ -161,6 +171,8 @@ class QaPilotTest extends TestCase
 
     public function test_defect_exposes_a_copy_ready_trello_card_report_without_creating_cards(): void
     {
+        $this->seed(QaPilotSeeder::class);
+
         $this->get('/qa-pilot')->assertOk();
 
         $defect = QaDefect::query()->where('code', 'LIVE-SRCH08')->firstOrFail();

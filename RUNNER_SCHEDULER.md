@@ -2,9 +2,16 @@
 
 **Module:** QA System Pilot → **2. Runner & Scheduler**  
 **URL:** `/qa-pilot?tab=runner`  
-**Project:** PlumbersStock.com QA System & Pilot Plan (`QA-PS-001`)
+**Project:** PlumbersStock.com QA System & Pilot Plan (`QA-PS-001`)  
+**Document Version:** 1.2 · December 16, 2026
 
 This page is where operators trigger release-gate suites, watch live console output, manage recurring smoke-check schedules, and review run history.
+
+### Simulation mode (default)
+
+When `QA_SIMULATION_MODE=true` (default), suite tiles and scheduled jobs run the **in-desk catalog** (`App\Services\QaSuiteRunner` + `QaDeployCheckPlan`). Console lines include `[simulation]`. A yellow **Simulation mode** banner appears on Pilot pages.
+
+Set `QA_SIMULATION_MODE=false` only after a real pnpm/Playwright worker host is wired to the desk.
 
 ---
 
@@ -113,25 +120,22 @@ Key route:
 
 ### 4.2 What the server does during a run
 
-1. Validates / normalizes:
-   - Environment → `local` | `dev` | `live` (unknown values fall back to `live`)
-   - Runner → one of the supported keys (unknown values fall back to `deploy_check`)
-   - Cache mode → `normal` or `no-cache`
-2. Chooses a target URL for the log header (`localhost:3000`, Dev, or Live).
-3. Streams progress lines over **Server-Sent Events** (`Content-Type: text/event-stream`).
-4. Computes totals, defect severity counts, pass rate, and release gate:
+1. `QaPilotController@streamRun` delegates to `QaSuiteRunner::simulate()` (while simulation mode is on).
+2. Validates / normalizes environment, runner key, and cache mode.
+3. Streams progress lines over **Server-Sent Events** (`event: log` / `event: done`).
+4. Computes totals, severity counts, pass rate, and release gate:
    - **NO-GO** if Critical > 0
    - **CONDITIONAL** if Critical = 0 and Major > 0
    - **GO** otherwise
-5. Persists a `qa_test_runs` row (`QaTestRun`) with suites JSON, log output, gate, cache mode, and timestamps.
-6. Writes an audit-trail entry (`QaAuditLog`) for `run.completed`.
-7. Emits the final `done` SSE payload.
+5. Persists a `qa_test_runs` row and an audit entry via `DeskActor` (`run.completed`).
+6. Calls `QaWebhookDispatcher::dispatchForRun()` for enabled alert rules.
+7. Emits the final `done` SSE payload (includes `simulation: true` when applicable).
 
 ### 4.3 Important behavior notes
 
-- The dashboard runner is the **desk-side execution surface** for QA-PS-001. It streams structured suite progress and **records results in SQLite** so Overview, Compare, Artifacts, and Sign-Off can use them.
-- Stopping a run closes the browser SSE connection. Lines already received stay in the console; a cancelled stream may not finish writing a complete `done` payload for that browser session.
-- Invalid runner/environment query values are sanitized to safe defaults rather than erroring the stream.
+- Results are stored in SQLite so Overview, Compare, Artifacts, and Sign-Off can use them.
+- Stopping a run closes the browser SSE connection; a cancelled stream may not finish a complete `done` payload.
+- Invalid runner/environment query values fall back to safe defaults.
 
 ---
 
@@ -255,9 +259,9 @@ Release gate reminder:
 
 ### Daily cadence
 
-1. Keep a **Daily Live** schedule definition enabled in Scheduled Runs Manager.
-2. Execute the corresponding suite tile when the window opens (until auto-dispatch is connected).
-3. Review Run History and Compare for regressions.
+1. Keep a **Daily Live** schedule enabled in Scheduled Runs Manager.
+2. Ensure the host runs Laravel’s scheduler + queue worker (`schedule:work` / `queue:work`, or the Docker entrypoint loops).
+3. Review Run History, Compare, and webhook delivery status for regressions.
 
 ---
 
@@ -279,13 +283,17 @@ Release gate reminder:
 | Piece | Location |
 | :--- | :--- |
 | Runner UI + console JS + schedule forms | `resources/views/qa-pilot/partials/runner.blade.php` |
-| SSE execution + schedule CRUD | `app/Http/Controllers/QaPilotController.php` (`streamRun`, `storeSchedule`, `toggleSchedule`, `destroySchedule`) |
+| SSE + schedule CRUD + webhook test | `app/Http/Controllers/QaPilotController.php` |
+| Suite simulation / persist | `app/Services/QaSuiteRunner.php` |
 | Deploy-check case/edge catalog | `app/Services/QaDeployCheckPlan.php` |
-| Persisted runs | `app/Models/QaTestRun.php` / `qa_test_runs` |
-| Persisted schedules | `app/Models/QaScheduledJob.php` / `qa_scheduled_jobs` |
-| Seeded demo runs & schedules | `database/seeders/QaPilotSeeder.php` |
-| Feature coverage | `tests/Feature/QaDeployCheckTest.php`, `tests/Feature/QaPilotTest.php` |
-| Unit coverage for catalog | `tests/Unit/QaDeployCheckPlanTest.php` |
+| Webhook auto-dispatch | `app/Services/QaWebhookDispatcher.php` |
+| Due-schedule command | `app/Console/Commands/DispatchDueQaSchedules.php` (`qa:dispatch-due-schedules`) |
+| Scheduled job worker | `app/Jobs/RunScheduledQaSuite.php` |
+| Scheduler registration | `routes/console.php` |
+| Simulation / seed config | `config/qa.php` |
+| Persisted runs / schedules | `QaTestRun` · `QaScheduledJob` |
+| Demo seed (explicit only) | `database/seeders/QaPilotSeeder.php` |
+| Tests | `QaDeployCheckTest`, `QaPilotTest`, `OfficialReadinessBuildTest`, `QaDeployCheckPlanTest` |
 
 ---
 

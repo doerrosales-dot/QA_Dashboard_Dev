@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\QaTestRun;
 use App\Services\QaDeployCheckPlan;
+use Database\Seeders\QaPilotSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -112,6 +113,8 @@ class QaDeployCheckTest extends TestCase
 
     public function test_seeded_overview_shows_expanded_assertion_count(): void
     {
+        $this->seed(QaPilotSeeder::class);
+
         $totals = QaDeployCheckPlan::totals('live');
 
         $this->get('/qa-pilot')

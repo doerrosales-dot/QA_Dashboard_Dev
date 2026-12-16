@@ -9,15 +9,15 @@ use App\Models\QaScheduledJob;
 use App\Models\QaSignOff;
 use App\Models\QaTestRun;
 use App\Models\QaWebhookRule;
-use App\Services\QaDeployCheckPlan;
+use App\Services\QaSuiteRunner;
+use App\Services\QaWebhookDispatcher;
 use App\Services\SimplePdfBuilder;
-use Database\Seeders\QaPilotSeeder;
+use App\Support\DeskActor;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -25,8 +25,6 @@ class QaPilotController extends Controller
 {
     public function index(Request $request): View|RedirectResponse
     {
-        (new QaPilotSeeder)->run();
-
         $tab = $request->string('tab')->toString();
 
         if ($tab === 'diagnostics') {
@@ -151,39 +149,17 @@ class QaPilotController extends Controller
             'openMinor' => $openMinor,
             'cloudflareCount' => $cloudflareCount,
             'kpis' => $kpis,
+            'simulationMode' => (bool) config('qa.simulation_mode'),
         ]);
     }
 
-    public function streamRun(Request $request): StreamedResponse
+    public function streamRun(Request $request, QaSuiteRunner $runner, QaWebhookDispatcher $webhooks): StreamedResponse
     {
         $env = $request->string('environment')->toString();
-
-        if (! in_array($env, ['local', 'dev', 'live'], true)) {
-            $env = 'live';
-        }
-
-        $runner = $request->string('runner')->toString();
+        $runnerKey = $request->string('runner')->toString();
         $cacheMode = $request->string('cache_mode')->toString() === 'no-cache' ? 'no-cache' : 'normal';
-        $commands = [
-            'deploy_check' => 'pnpm run test:deploy',
-            'playwright_smoke' => 'pnpm run test:e2e:live',
-            'chunk_check' => 'pnpm exec tsx scripts/check-chunk-integrity.ts --no-cache',
-            'seo_redirect_check' => 'pnpm exec tsx scripts/check-seo-redirects.ts',
-            'compile_pdf' => 'pnpm exec tsx scripts/compile-failed-tests-pdf.ts',
-        ];
 
-        if (! array_key_exists($runner, $commands)) {
-            $runner = 'deploy_check';
-        }
-
-        $command = $commands[$runner].($cacheMode === 'no-cache' && ! str_contains($commands[$runner], '--no-cache') ? ' --no-cache' : '');
-        $targetUrl = match ($env) {
-            'local' => 'http://localhost:3000',
-            'dev' => 'https://dev.plumbersstock.com',
-            default => 'https://www.plumbersstock.com',
-        };
-
-        return response()->stream(function () use ($env, $runner, $cacheMode, $command, $targetUrl): void {
+        return response()->stream(function () use ($env, $runnerKey, $cacheMode, $runner, $webhooks): void {
             $send = function (string $event, array $payload): void {
                 echo "event: {$event}\n";
                 echo 'data: '.json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n\n";
@@ -195,193 +171,15 @@ class QaPilotController extends Controller
                 flush();
             };
 
-            $startedAt = now();
-            $logLines = [];
-            $emit = function (string $line) use ($send, &$logLines): void {
-                $logLines[] = $line;
-                $send('log', ['line' => $line]);
-            };
-
-            $emit('['.now()->format('H:i:s')."] Starting {$command}");
-            $emit('['.now()->format('H:i:s')."] Environment: {$env} ({$targetUrl})");
-
-            $suites = [];
-            $total = 0;
-            $passed = 0;
-            $failed = 0;
-            $critical = 0;
-            $major = 0;
-            $minor = 0;
-            $cfChallenged = false;
-
-            if ($runner === 'deploy_check') {
-                $plan = QaDeployCheckPlan::planFor($env);
-                $suiteCount = count($plan);
-                $pauseMicros = app()->runningUnitTests() ? 0 : 80000;
-
-                foreach ($plan as $index => $suite) {
-                    if ($pauseMicros > 0) {
-                        usleep($pauseMicros);
-                    }
-
-                    $suitePassed = $suite['total'] - $suite['failed'];
-                    $total += $suite['total'];
-                    $passed += $suitePassed;
-                    $failed += $suite['failed'];
-
-                    foreach ($suite['failures'] as $failure) {
-                        if ($failure['severity'] === 'major') {
-                            $major++;
-                        } elseif ($failure['severity'] === 'critical') {
-                            $critical++;
-                        } else {
-                            $minor++;
-                        }
-                    }
-
-                    $hasMajor = collect($suite['failures'])->contains(
-                        fn (array $failure): bool => $failure['severity'] === 'major'
-                    );
-
-                    $suites[] = [
-                        'name' => $suite['name'],
-                        'total' => $suite['total'],
-                        'passed' => $suitePassed,
-                        'failed' => $suite['failed'],
-                        'duration' => 12 + ($index * 3),
-                        'status' => $suite['failed'] === 0 ? 'passed' : ($hasMajor ? 'major' : 'minor'),
-                    ];
-
-                    $statusText = $suite['failed'] === 0 ? 'PASS' : "{$suite['failed']} FAIL";
-                    $emit(sprintf(
-                        '[suite %d/%d] %-14s %d/%d %s',
-                        $index + 1,
-                        $suiteCount,
-                        $suite['name'],
-                        $suitePassed,
-                        $suite['total'],
-                        $statusText
-                    ));
-
-                    foreach (array_slice($suite['cases'], 0, 2) as $case) {
-                        $emit("[case] {$suite['name']} · {$case} [PASS]");
-                    }
-
-                    foreach ($suite['edge_cases'] as $edgeCase) {
-                        $emit("[edge-case] {$suite['name']} · {$edgeCase} [PASS]");
-                    }
-
-                    foreach ($suite['failures'] as $failure) {
-                        $emit(sprintf(
-                            '[fail] %s · %s (%s: %s)',
-                            $suite['name'],
-                            $failure['case'],
-                            strtoupper($failure['severity']),
-                            $failure['code']
-                        ));
-                    }
-                }
-
-                if ($env === 'live') {
-                    $cfChallenged = true;
-                    $emit('[edge] Cloudflare Turnstile HTTP 403 (cf-mitigated: challenge) observed -> Flagged as Manual Browser Verification Required.');
-                }
-
-                if ($cacheMode === 'no-cache') {
-                    $emit('[edge-case] Deploy check re-ran with Cache-Control: no-cache to catch stale chunk references.');
-                }
-            } elseif ($runner === 'playwright_smoke') {
-                usleep(150000);
-                $total = 48;
-                $passed = 48;
-                $suites = [
-                    ['name' => 'Site Pages Smoke', 'total' => 24, 'passed' => 24, 'failed' => 0, 'duration' => 28, 'status' => 'passed'],
-                    ['name' => 'Header/Nav/Footer Crawl', 'total' => 24, 'passed' => 24, 'failed' => 0, 'duration' => 31, 'status' => 'passed'],
-                ];
-                $emit('[playwright] e2e/smoke/site-pages.spec.ts -> 24/24 PASS (0 ChunkLoadError, 0 soft-404)');
-                usleep(150000);
-                $emit('[playwright] e2e/smoke/site-links.spec.ts -> 24/24 PASS');
-                if ($env === 'live') {
-                    $cfChallenged = true;
-                    $emit('[edge] Turnstile challenge noticed on headless checkout probe (manual browser verification advised).');
-                }
-            } elseif ($runner === 'chunk_check') {
-                usleep(150000);
-                $total = 16;
-                $passed = 16;
-                $suites = [
-                    ['name' => 'No-Cache HTML & JS Chunks', 'total' => 16, 'passed' => 16, 'failed' => 0, 'duration' => 9, 'status' => 'passed'],
-                ];
-                $emit('[chunk-check] Fetching fresh HTML with Cache-Control: no-cache...');
-                usleep(150000);
-                $emit('[chunk-check] Verified 16/16 /_next/static/chunks/*.js assets returned HTTP 200 (0 stale chunks).');
-            } elseif ($runner === 'seo_redirect_check') {
-                $emit('[seo] Checking legacy redirects (/cart, /checkout) and retired category HTTP 410...');
-                usleep(150000);
-                $total = 18;
-                $passed = $env === 'live' ? 17 : 18;
-                $failed = $total - $passed;
-                $major = $failed;
-                $suites = [
-                    ['name' => 'SEO & Legacy Redirects', 'total' => $total, 'passed' => $passed, 'failed' => $failed, 'duration' => 9, 'status' => $failed > 0 ? 'major' : 'passed'],
-                ];
-                $emit('[seo] /cart -> 301 /cart-v2 [PASS]');
-                $emit('[seo] /retired-category -> HTTP 410 Gone [PASS]');
-                if ($failed > 0) {
-                    $emit('[seo] /checkout -> HTTP 404 (expected 301 -> /checkout-v2) [MAJOR]');
-                } else {
-                    $emit('[seo] /checkout -> 301 /checkout-v2 [PASS]');
-                }
-            } else {
-                usleep(150000);
-                $total = 1;
-                $passed = 1;
-                $suites = [
-                    ['name' => 'Failed Tests PDF Compiler', 'total' => 1, 'passed' => 1, 'failed' => 0, 'duration' => 4, 'status' => 'passed'],
-                ];
-                $emit('[pdf] Reading latest failed findings from SQLite...');
-                usleep(150000);
-                $emit('[pdf] Compiled test-results/failed-tests/failed-tests-latest.pdf successfully.');
-            }
-
-            $passRate = $total > 0 ? round(($passed / $total) * 100, 2) : 100.00;
-            $gate = QaTestRun::computeGate($critical, $major);
-            $status = $gate === 'NO-GO' ? 'failed' : ($gate === 'CONDITIONAL' ? 'conditional' : 'passed');
-
-            $emit("[gate] Pass rate: {$passRate}% | Critical: {$critical}, Major: {$major}, Minor: {$minor} | Gate: {$gate}");
-
-            $run = QaTestRun::query()->create([
-                'environment' => $env,
-                'runner_type' => $runner,
-                'cache_mode' => $cacheMode,
-                'command' => $command,
-                'status' => $status,
-                'gate' => $gate,
-                'total_tests' => $total,
-                'passed_tests' => $passed,
-                'failed_tests' => $failed,
-                'pass_rate' => $passRate,
-                'flake_rate' => $env === 'live' ? 0.5 : 0.0,
-                'duration_seconds' => max(4, (int) now()->diffInSeconds($startedAt) + 12),
-                'critical_count' => $critical,
-                'major_count' => $major,
-                'minor_count' => $minor,
-                'cloudflare_challenged' => $cfChallenged,
-                'suites_json' => $suites,
-                'log_output' => implode("\n", $logLines),
-                'started_at' => $startedAt,
-                'finished_at' => now(),
-            ]);
-
-            QaAuditLog::record(
-                'QA Operator',
-                'QA Engineer',
-                'run.completed',
-                sprintf('Executed %s on %s (%s): %d/%d passed (%.2f%%, %s)', $runner, strtoupper($env), $cacheMode, $passed, $total, $passRate, $gate),
-                'QaTestRun',
-                $run->id,
-                $command
+            $result = $runner->simulate(
+                $env,
+                $runnerKey,
+                $cacheMode,
+                onLog: fn (string $line) => $send('log', ['line' => $line]),
             );
+
+            $run = $runner->persist($result);
+            $webhooks->dispatchForRun($run);
 
             $send('done', [
                 'id' => $run->id,
@@ -389,6 +187,7 @@ class QaPilotController extends Controller
                 'pass_rate' => $run->pass_rate,
                 'passed' => $run->passed_tests,
                 'total' => $run->total_tests,
+                'simulation' => true,
             ]);
         }, 200, [
             'Content-Type' => 'text/event-stream',
@@ -433,7 +232,7 @@ class QaPilotController extends Controller
         ]);
 
         QaAuditLog::record(
-            'QA Operator',
+            DeskActor::name(),
             'QA Engineer',
             'defect.created',
             "Logged defect {$defect->code} ({$defect->severity}, {$defect->ownership})",
@@ -471,7 +270,7 @@ class QaPilotController extends Controller
         $defect->save();
 
         QaAuditLog::record(
-            'QA Operator',
+            DeskActor::name(),
             'QA Engineer',
             'defect.updated',
             "Updated {$defect->code}: {$defect->severity} · {$defect->ownership} · {$defect->status}",
@@ -508,7 +307,7 @@ class QaPilotController extends Controller
         $defect->save();
 
         QaAuditLog::record(
-            'QA Operator',
+            DeskActor::name(),
             'QA Engineer',
             'defect.screenshot_uploaded',
             "Uploaded screenshot for {$defect->code}",
@@ -586,7 +385,7 @@ class QaPilotController extends Controller
         $milestone->save();
 
         QaAuditLog::record(
-            'QA Operator',
+            DeskActor::name(),
             'QA Engineer',
             'milestone.toggled',
             ($milestone->completed ? 'Completed' : 'Reopened')." Week {$milestone->week} milestone: {$milestone->title}",
@@ -601,7 +400,6 @@ class QaPilotController extends Controller
 
     public function postDeploymentPdf(SimplePdfBuilder $pdf): Response
     {
-        (new QaPilotSeeder)->run();
 
         $liveRun = QaTestRun::query()->where('environment', 'live')->where('runner_type', 'deploy_check')->latest('started_at')->first()
             ?? QaTestRun::query()->latest('started_at')->first();
@@ -767,7 +565,6 @@ class QaPilotController extends Controller
 
     public function failedTestsPdf(SimplePdfBuilder $pdf): Response
     {
-        (new QaPilotSeeder)->run();
 
         $defects = QaDefect::query()->where('status', '!=', 'Verified Closed')->latest('id')->get();
         $lines = [
@@ -848,7 +645,6 @@ class QaPilotController extends Controller
     public function deployCheckMarkdown(): Response
     {
         if (! QaTestRun::query()->exists()) {
-            (new QaPilotSeeder)->run();
         }
 
         $liveRun = QaTestRun::query()->where('environment', 'live')->latest('started_at')->first();
@@ -892,7 +688,7 @@ class QaPilotController extends Controller
         ]);
 
         QaAuditLog::record(
-            'QA Operator',
+            DeskActor::name(),
             'QA Engineer',
             'schedule.created',
             "Created scheduled job \"{$job->name}\" ({$job->cron_expression})",
@@ -912,7 +708,7 @@ class QaPilotController extends Controller
         $schedule->save();
 
         QaAuditLog::record(
-            'QA Operator',
+            DeskActor::name(),
             'QA Engineer',
             'schedule.toggled',
             ($schedule->enabled ? 'Enabled' : 'Paused')." scheduled job \"{$schedule->name}\"",
@@ -932,7 +728,7 @@ class QaPilotController extends Controller
         $schedule->delete();
 
         QaAuditLog::record(
-            'QA Operator',
+            DeskActor::name(),
             'QA Engineer',
             'schedule.deleted',
             "Removed scheduled job \"{$name}\"",
@@ -964,7 +760,7 @@ class QaPilotController extends Controller
         ]);
 
         QaAuditLog::record(
-            'QA Operator',
+            DeskActor::name(),
             'Ops Approver',
             'webhook.created',
             "Added {$rule->channel} alert rule \"{$rule->name}\"",
@@ -983,7 +779,7 @@ class QaPilotController extends Controller
         $webhook->save();
 
         QaAuditLog::record(
-            'QA Operator',
+            DeskActor::name(),
             'Ops Approver',
             'webhook.toggled',
             ($webhook->enabled ? 'Enabled' : 'Disabled')." webhook \"{$webhook->name}\"",
@@ -996,37 +792,9 @@ class QaPilotController extends Controller
             ->with('status', "Webhook \"{$webhook->name}\" ".($webhook->enabled ? 'enabled' : 'disabled').'.');
     }
 
-    public function testWebhook(QaWebhookRule $webhook): RedirectResponse
+    public function testWebhook(QaWebhookRule $webhook, QaWebhookDispatcher $webhooks): RedirectResponse
     {
-        $payload = [
-            'text' => "[QA-PS-001 Test Alert] PlumbersStock.com QA Dashboard webhook check ({$webhook->name}).",
-            'channel' => $webhook->channel,
-            'timestamp' => now()->toIso8601String(),
-        ];
-
-        $statusText = 'Simulated (placeholder URL)';
-
-        if (! str_contains($webhook->webhook_url, 'placeholder')) {
-            try {
-                $response = Http::timeout(6)->post($webhook->webhook_url, $payload);
-                $statusText = $response->successful() ? 'Delivered (HTTP '.$response->status().')' : 'Failed (HTTP '.$response->status().')';
-            } catch (\Throwable $e) {
-                $statusText = 'Error: '.$e->getMessage();
-            }
-        }
-
-        $webhook->last_triggered_at = now();
-        $webhook->last_status = $statusText;
-        $webhook->save();
-
-        QaAuditLog::record(
-            'QA Operator',
-            'Ops Approver',
-            'webhook.tested',
-            "Tested webhook \"{$webhook->name}\" -> {$statusText}",
-            'QaWebhookRule',
-            $webhook->id
-        );
+        $statusText = $webhooks->deliver($webhook, isTest: true);
 
         return redirect()
             ->to(route('qa-pilot.index', ['tab' => 'alerts'], false))
@@ -1040,7 +808,7 @@ class QaPilotController extends Controller
         $webhook->delete();
 
         QaAuditLog::record(
-            'QA Operator',
+            DeskActor::name(),
             'Ops Approver',
             'webhook.deleted',
             "Deleted webhook \"{$name}\"",

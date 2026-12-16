@@ -14,11 +14,25 @@ case "${APP_KEY:-}" in
     ;;
 esac
 
-# The SQLite file lives on the container disk, which resets on every restart,
-# so rebuild the schema and the QA Pilot demo data each time the service boots.
-touch database/database.sqlite
+# Prefer a durable volume-mounted SQLite file when present. Do not wipe the DB
+# on boot — only migrate, and seed demo data when SEED_DEMO_DATA=true.
+mkdir -p database
+if [ ! -f database/database.sqlite ]; then
+  touch database/database.sqlite
+fi
+
 php artisan migrate --force
-php artisan db:seed --class=QaPilotSeeder --force
+
+if [ "${SEED_DEMO_DATA:-false}" = "true" ]; then
+  php artisan db:seed --class=QaPilotSeeder --force
+  php artisan db:seed --class=DeskOperatorSeeder --force
+fi
+
 php artisan config:cache
+
+# Process scheduled jobs + queue work alongside the HTTP server on a single dyno.
+# For production, prefer a dedicated worker and `php artisan schedule:work`.
+( while true; do php artisan schedule:run --verbose --no-interaction; sleep 60; done ) &
+( php artisan queue:work --sleep=3 --tries=1 --max-time=3600 ) &
 
 exec php artisan serve --host=0.0.0.0 --port="$PORT"

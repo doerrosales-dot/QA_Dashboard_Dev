@@ -2,8 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
+use App\Support\DeskActor;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class RequireDeskLogin
@@ -13,14 +16,18 @@ class RequireDeskLogin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! filled(config('desk.password'))) {
-            $request->session()->forget('desk.authenticated');
+        $authenticated = $request->session()->get('desk.authenticated') === true || Auth::check();
 
-            return redirect()->guest(route('login', absolute: false));
+        if ($authenticated) {
+            if (Auth::check() && blank($request->session()->get('desk.actor_name'))) {
+                DeskActor::fromUser(Auth::user());
+            }
+
+            return $next($request);
         }
 
-        if ($request->session()->get('desk.authenticated') === true) {
-            return $next($request);
+        if (! filled(config('desk.password')) && ! User::query()->exists()) {
+            DeskActor::forget();
         }
 
         return redirect()->guest(route('login', absolute: false));

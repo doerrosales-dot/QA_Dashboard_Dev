@@ -2,11 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
+use Database\Seeders\DeskOperatorSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class LoginTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected bool $authenticateDesk = false;
 
     public function test_guests_are_sent_to_the_login_page(): void
@@ -24,14 +29,14 @@ class LoginTest extends TestCase
             ->assertSee('QA Dashboard', false)
             ->assertSee('images/bug-ledger-logo.jpg', false)
             ->assertSee('Enter the desk', false)
-            ->assertSee('Use the shared desk password', false);
+            ->assertSee('Sign in with an operator account', false);
     }
 
     public function test_login_page_explains_when_the_desk_password_is_missing(): void
     {
         $this->get(route('login', absolute: false))
             ->assertOk()
-            ->assertSee('This desk is locked until a desk password is configured', false)
+            ->assertSee('This desk is locked until a desk password or operator account is configured', false)
             ->assertDontSee('Continue to open the board', false);
     }
 
@@ -41,10 +46,12 @@ class LoginTest extends TestCase
             ->withHeader('Sec-Fetch-Site', 'same-origin')
             ->post(route('login.store', absolute: false), [
                 'password' => 'anything',
+                'actor_name' => 'Doer',
+                'actor_role' => 'QA Engineer',
             ])
             ->assertRedirect(route('login', absolute: false))
             ->assertSessionHasErrors([
-                'password' => 'This desk is locked until a desk password is configured.',
+                'password' => 'This desk is locked until a desk password or operator account is configured.',
             ]);
 
         $this->get('/')->assertRedirect(route('login', absolute: false));
@@ -73,6 +80,8 @@ class LoginTest extends TestCase
             ->withHeader('Sec-Fetch-Site', 'same-origin')
             ->post(route('login.store', absolute: false), [
                 'password' => 'wrong-password',
+                'actor_name' => 'Doer',
+                'actor_role' => 'QA Engineer',
             ])
             ->assertRedirect(route('login', absolute: false))
             ->assertSessionHasErrors([
@@ -82,7 +91,7 @@ class LoginTest extends TestCase
         $this->get('/')->assertRedirect(route('login', absolute: false));
     }
 
-    public function test_login_accepts_a_matching_plain_password(): void
+    public function test_shared_password_requires_actor_identity(): void
     {
         config(['desk.password' => 'ledger-secret']);
 
@@ -91,9 +100,26 @@ class LoginTest extends TestCase
             ->post(route('login.store', absolute: false), [
                 'password' => 'ledger-secret',
             ])
+            ->assertRedirect(route('login', absolute: false))
+            ->assertSessionHasErrors('actor_name');
+    }
+
+    public function test_login_accepts_a_matching_plain_password_with_actor(): void
+    {
+        config(['desk.password' => 'ledger-secret']);
+
+        $this->from(route('login', absolute: false))
+            ->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('login.store', absolute: false), [
+                'password' => 'ledger-secret',
+                'actor_name' => 'Doer Rosales',
+                'actor_role' => 'QA Engineer',
+            ])
             ->assertRedirect(route('cards.index', absolute: false));
 
         $this->assertTrue(session('desk.authenticated'));
+        $this->assertSame('Doer Rosales', session('desk.actor_name'));
+        $this->assertSame('QA Engineer', session('desk.actor_role'));
     }
 
     public function test_login_accepts_a_matching_hashed_password(): void
@@ -104,13 +130,35 @@ class LoginTest extends TestCase
             ->withHeader('Sec-Fetch-Site', 'same-origin')
             ->post(route('login.store', absolute: false), [
                 'password' => 'ledger-secret',
+                'actor_name' => 'Ops',
+                'actor_role' => 'Ops Approver',
             ])
             ->assertRedirect(route('cards.index', absolute: false));
     }
 
+    public function test_operator_email_login_works(): void
+    {
+        $this->seed(DeskOperatorSeeder::class);
+
+        $this->from(route('login', absolute: false))
+            ->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('login.store', absolute: false), [
+                'email' => 'qa.lead@desk.local',
+                'password' => 'password',
+            ])
+            ->assertRedirect(route('cards.index', absolute: false));
+
+        $this->assertSame('QA Lead', session('desk.actor_name'));
+        $this->assertAuthenticatedAs(User::query()->where('email', 'qa.lead@desk.local')->first());
+    }
+
     public function test_sign_out_clears_the_desk_session(): void
     {
-        $this->withSession(['desk.authenticated' => true])
+        $this->withSession([
+            'desk.authenticated' => true,
+            'desk.actor_name' => 'Doer',
+            'desk.actor_role' => 'QA Engineer',
+        ])
             ->from('/')
             ->withHeader('Sec-Fetch-Site', 'same-origin')
             ->post(route('logout', absolute: false))

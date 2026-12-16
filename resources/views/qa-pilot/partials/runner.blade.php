@@ -1,6 +1,11 @@
 <section class="border border-line bg-panel px-5 py-5" aria-labelledby="runner-heading">
     <h2 id="runner-heading" class="font-serif text-2xl text-ink">Test Runner, Scheduler &amp; Live Console</h2>
-    <p class="mt-1 text-sm text-muted">Trigger QA-PS-001 suites against Local, Dev/Staging, or Live with real-time SSE log streaming, cache-mode toggles, log search, and cancellation.</p>
+    <p class="mt-1 text-sm text-muted">
+        Trigger QA-PS-001 suites against Local, Dev/Staging, or Live with real-time SSE log streaming, cache-mode toggles, log search, and cancellation.
+        @if (config('qa.simulation_mode'))
+            <span class="font-medium text-warn">Currently running in simulation mode</span> — results come from the in-desk catalog, not a live frontend checkout.
+        @endif
+    </p>
 
     <div class="mt-4 flex flex-wrap items-center gap-4">
         <div class="flex items-center gap-2">
@@ -96,7 +101,10 @@
 {{-- Scheduled Runs Manager --}}
 <section class="border border-line bg-panel px-5 py-5" aria-labelledby="schedules-heading">
     <h2 id="schedules-heading" class="font-serif text-xl text-ink">Scheduled Runs Manager</h2>
-    <p class="mt-1 text-xs text-muted">Configure recurring daily or post-deploy smoke checks with one-click enable/pause toggles.</p>
+    <p class="mt-1 text-xs text-muted">
+        Configure recurring daily or post-deploy smoke checks with one-click enable/pause toggles.
+        Due jobs are dispatched by <code class="font-mono">php artisan schedule:run</code> / <code class="font-mono">qa:dispatch-due-schedules</code>.
+    </p>
 
     <div class="mt-4 flex flex-col gap-2.5">
         @forelse ($schedules as $job)
