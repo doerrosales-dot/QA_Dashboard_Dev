@@ -55,6 +55,15 @@
             >
                 Bug Reports
             </a>
+            @if (\App\Support\DeskActor::canManageUsers())
+                <a
+                    href="{{ route('admin.users.index', absolute: false) }}"
+                    @if (request()->routeIs('admin.users.*')) aria-current="page" @endif
+                    class="-mb-px shrink-0 border-b-2 px-2 py-3 text-sm font-medium whitespace-nowrap transition sm:px-3 {{ request()->routeIs('admin.users.*') ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink' }}"
+                >
+                    Admin
+                </a>
+            @endif
         </div>
     </div>
 </nav>

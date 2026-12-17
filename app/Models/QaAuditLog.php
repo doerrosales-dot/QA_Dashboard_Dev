@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class QaAuditLog extends Model
 {
     public const ROLES = [
+        'QA Lead',
         'QA Engineer',
         'Developer',
         'Ops Approver',

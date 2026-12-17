@@ -43,4 +43,18 @@ class UserFactory extends Factory
             'email_verified_at' => null,
         ]);
     }
+
+    public function qaLead(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => User::ROLE_QA_LEAD,
+        ]);
+    }
+
+    public function opsApprover(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => User::ROLE_OPS_APPROVER,
+        ]);
+    }
 }

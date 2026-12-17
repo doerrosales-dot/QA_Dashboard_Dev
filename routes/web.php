@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\BugReportController;
 use App\Http\Controllers\CardCommentController;
 use App\Http\Controllers\CardController;
@@ -87,4 +88,16 @@ Route::middleware(['throttle:desk', 'auth.desk'])->group(function () {
     Route::delete('/bug-reports/{bugReport}', [BugReportController::class, 'destroy'])
         ->whereNumber('bugReport')
         ->name('bug-reports.destroy');
+
+    Route::middleware('desk.admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+        Route::get('/users/create', [AdminUserController::class, 'create'])->name('users.create');
+        Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
+        Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])
+            ->whereNumber('user')
+            ->name('users.edit');
+        Route::patch('/users/{user}', [AdminUserController::class, 'update'])
+            ->whereNumber('user')
+            ->name('users.update');
+    });
 });

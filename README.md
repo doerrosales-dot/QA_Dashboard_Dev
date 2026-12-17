@@ -17,7 +17,9 @@ php artisan key:generate
 php artisan serve --host=127.0.0.1 --port=8471
 ```
 
-Open `http://127.0.0.1:8471`. The desk starts at `/login`. Default shared password is `admin` (`ADMIN_PASSWORD`); seeded operators use the same password.
+Open `http://127.0.0.1:8471`. The desk starts at `/login`. Default shared password is `admin` (`ADMIN_PASSWORD`); seeded operators use the same password (`qa.lead@desk.local` / `admin`).
+
+**Admin panel:** with desk role **QA Lead** or **Ops Approver**, open **Admin** in the top nav (or `/admin/users`) to list users and edit credentials. See `SITE_DOCUMENTATION.md` §2.2.
 
 ## Connect Trello
 

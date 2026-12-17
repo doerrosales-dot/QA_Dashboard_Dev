@@ -61,4 +61,19 @@ class DeskActor
             $user->id,
         );
     }
+
+    /**
+     * Admin user management is available to QA Lead / Ops Approver desk roles
+     * (operator Auth accounts or shared-password sessions with that role).
+     */
+    public static function canManageUsers(): bool
+    {
+        $user = auth()->user();
+
+        if ($user instanceof User && $user->isDeskAdmin()) {
+            return true;
+        }
+
+        return in_array(self::role(), ['QA Lead', 'Ops Approver'], true);
+    }
 }

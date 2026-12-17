@@ -3,19 +3,35 @@
 **Project:** PlumbersStock.com QA System & Release Management Dashboard (`QA-PS-001`)  
 **Repository:** `https://github.com/doerrosales-dot/QA_Dashboard_Dev`  
 **Stack:** Laravel 13 · PHP 8.3 · SQLite · Tailwind CSS v4 · Vite 8  
-**Document Version:** 1.5 · December 16, 2026
+**Document Version:** 1.6 · December 17, 2026
 
 ---
 
 ## 1. Overview
 
-The **QA Dashboard** is a centralized web application for tracking bugs and non-bug project work from Trello, managing QA documentation, logging Excel-aligned incident bug reports with email delivery, running and comparing release-gate suites, diagnosing errors with replication steps, and recording manual release sign-offs for **PlumbersStock.com (PSLite)**.
+The **QA Dashboard** is a centralized web application for tracking bugs and non-bug project work from Trello, managing QA documentation, logging Excel-aligned incident bug reports with email delivery, running and comparing release-gate suites, diagnosing errors with replication steps, recording manual release sign-offs, and administering operator accounts for **PlumbersStock.com (PSLite)**.
 
-### 1.1 System flowcharts
+### 1.1 Quick navigation map
+
+| Where | URL | Who can open it |
+| :--- | :--- | :--- |
+| Sign in | `/login` | Everyone |
+| Bug List | `/` | Any signed-in desk session |
+| Project List | `/projects` | Any signed-in desk session |
+| Documents | `/documents` | Any signed-in desk session |
+| QA System Pilot | `/qa-pilot` | Any signed-in desk session |
+| Error Diagnostics | `/error-diagnostics` | Any signed-in desk session |
+| Saved Triages | `/saved-triages` | Any signed-in desk session |
+| Bug Reports | `/bug-reports` | Any signed-in desk session |
+| **Admin · Users** | `/admin/users` | **QA Lead** or **Ops Approver** only |
+
+Top nav order: Bug List → Project List → Documents → QA System Pilot → Error Diagnostics → Saved Triages → Bug Reports → **Admin** (when allowed).
+
+### 1.2 System flowcharts
 
 #### Site architecture
 
-Operator entry through `/login`, then the `auth.desk` session guard opens the desk modules (Bug List, Project List, Documents, Bug Reports, QA System Pilot) plus Diagnostics and Saved Triages.
+Operator entry through `/login`, then the `auth.desk` session guard opens the desk modules. **Admin** appears for QA Lead / Ops Approver roles.
 
 ![QA Dashboard site architecture flowchart](public/images/docs/site-architecture.png)
 
@@ -42,11 +58,28 @@ Use this section as the operator how-to. Pair it with the [Visual Walkthrough](Q
 1. Open `/login` (local default `http://127.0.0.1:8471/login`).
 2. **Operator path:** enter email (`qa.lead@desk.local`) + password `admin`.
 3. **Shared path:** leave email blank, enter **name**, **role**, and password `admin`.
-4. Click **Open QA Dashboard**. The header shows the current `DeskActor`.
+4. Click **Open QA Dashboard**. The header shows the current `DeskActor` (name · role).
+
+| Path | Fill these fields | Typical use |
+| :--- | :--- | :--- |
+| Operator account | Email + password | Named seeded users (`DeskOperatorSeeder`) |
+| Shared desk password | Name + role + password | Quick desk access; pick **QA Lead** or **Ops Approver** to unlock Admin |
 
 ![How to sign in flowchart](public/images/docs/how-to-login.png)
 
-### 2.2 Daily desk workflow
+### 2.2 Admin panel — manage users
+
+1. Sign in with desk role **QA Lead** or **Ops Approver** (operator email *or* shared password + that role).
+2. Click **Admin** in the top navigation (after Bug Reports), or open `/admin/users`.
+3. **Registered users** — review name, email, role, created time.
+4. **Edit credentials** — change name, email, role; leave password blank to keep it; new passwords need **8+** characters.
+5. **Register user** — create a new operator account.
+
+If your role is QA Engineer or Developer, the Admin link is hidden and `/admin/users` returns **403**.
+
+![Admin panel navigation flowchart](public/images/docs/admin-panel.png)
+
+### 2.3 Daily desk workflow
 
 Recommended order for a release-day or triage shift:
 
@@ -54,7 +87,7 @@ Recommended order for a release-day or triage shift:
 
 ![Daily desk workflow flowchart](public/images/docs/daily-desk-workflow.png)
 
-### 2.3 Bug Reports — create and send
+### 2.4 Bug Reports — create and send
 
 1. Open `/bug-reports` → **Recipients** → add emails.
 2. **New report** → fill Excel-aligned fields (Test Case ID, Module, Procedure, Expected/Actual, etc.).
@@ -64,7 +97,7 @@ Recommended order for a release-day or triage shift:
 
 ![Bug report create and send flowchart](public/images/docs/bug-report-flow.png)
 
-### 2.4 Defect triage loop
+### 2.5 Defect triage loop
 
 1. From a suite failure (or manual find), open **Defect Triage** (`/qa-pilot?tab=defects`).
 2. Set severity, ownership, status, SLA.
@@ -75,7 +108,7 @@ Recommended order for a release-day or triage shift:
 
 ![Defect triage loop flowchart](public/images/docs/triage-loop.png)
 
-### 2.5 Local setup & start
+### 2.6 Local setup & start
 
 ![Local setup and start flowchart](public/images/docs/local-setup.png)
 
@@ -87,10 +120,17 @@ Recommended order for a release-day or triage shift:
   1. **Operator account** — email + password (seed with `php artisan db:seed --class=DeskOperatorSeeder`; defaults include `qa.lead@desk.local` / `admin`).
   2. **Shared desk password** — `ADMIN_PASSWORD` in `.env` (default `admin`; plaintext or bcrypt), plus required **name** and **role** so actions are attributable.
 - Session stores `desk.authenticated`, `desk.actor_name`, and `desk.actor_role` (`DeskActor`). The header shows the current operator.
+- **Admin access:** `DeskActor::canManageUsers()` — true for operator roles `qa_lead` / `ops_approver`, or shared-password desk roles **QA Lead** / **Ops Approver**. Guarded by `desk.admin` middleware.
 - **Session Guard:** Custom `auth.desk` middleware protects all dashboard routes.
 - **CSRF & Cross-Site Protection:** `RejectCrossSiteWrites` middleware and Laravel CSRF tokens protect write operations.
 - **Rate Limiting:** Dedicated throttles for `login`, `desk`, `sync`, and `comments`.
 - **Credential Hygiene:** Trello API keys, tokens, and mail credentials remain server-side in `.env`.
+
+| Seeded operator | Email | Default password | Desk admin? |
+| :--- | :--- | :---: | :---: |
+| QA Lead | `qa.lead@desk.local` | `admin` | Yes |
+| QA Tester | `qa.tester@desk.local` | `admin` | No |
+| Ops Approver | `ops@desk.local` | `admin` | Yes |
 
 ---
 
@@ -151,6 +191,13 @@ Business Rule ID, expected/actual, steps to replicate, cause/fix, stack trace, s
 
 ### 4.7 Saved Triages (`/saved-triages`)
 Filterable ledger of triaged defects with KPI counts.
+
+### 4.8 Admin · Users (`/admin/users`)
+- **Nav:** **Admin** link (after Bug Reports) when desk role is QA Lead or Ops Approver.
+- **List:** Registered operators — name, email, role, created time.
+- **Edit credentials:** Name, email, role; optional password change (min 8 characters; blank keeps current).
+- **Register user:** Create a new operator account (`POST /admin/users`).
+- **Routes:** `admin.users.index` · `create` · `store` · `edit` · `update` under `desk.admin` middleware.
 
 ---
 

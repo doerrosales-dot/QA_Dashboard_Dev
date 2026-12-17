@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureDeskAdmin;
 use App\Http\Middleware\RejectCrossSiteWrites;
 use App\Http\Middleware\RequireDeskLogin;
 use Illuminate\Foundation\Application;
@@ -47,6 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'auth.desk' => RequireDeskLogin::class,
+            'desk.admin' => EnsureDeskAdmin::class,
         ]);
 
         $middleware->redirectGuestsTo(fn () => route('login', absolute: false));

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-label="Admin panel navigation flowchart">
+  <defs>
+    <marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#6b6358"/></marker>
+    <style>
+      .box{fill:#f6f1e8;stroke:#c4b8a5;stroke-width:1.5}
+      .key{fill:#221e1a;stroke:#221e1a}
+      .acc{fill:#fff7ed;stroke:#9a3412;stroke-width:1.8}
+      .ok{fill:#ecfdf5;stroke:#047857;stroke-width:1.8}
+      .no{fill:#fef2f2;stroke:#b91c1c;stroke-width:1.8}
+      .t{font:700 12px Georgia,'Times New Roman',serif;fill:#221e1a}
+      .ti{font:700 11px Georgia,'Times New Roman',serif;fill:#f6f1e8}
+      .s{font:10px Consolas,'Courier New',monospace;fill:#5c554d}
+      .si{font:10px Consolas,'Courier New',monospace;fill:#ddd4c6}
+      .l{font:10px Georgia,'Times New Roman',serif;fill:#6b6358}
+      .f{stroke:#6b6358;stroke-width:1.6;fill:none;marker-end:url(#aa)}
+    </style>
+  </defs>
+  <text x="20" y="28" class="t" font-size="16">Site instructions  Admin panel (users)</text>
+  <text x="20" y="48" class="l">Manage registered operators · /admin/users · top nav ’ Admin</text>
+
+  <rect x="40" y="70" width="200" height="58" rx="8" class="key"/>
+  <text x="140" y="94" text-anchor="middle" class="ti">1. Sign in</text>
+  <text x="140" y="112" text-anchor="middle" class="si">/login · password admin</text>
+
+  <rect x="280" y="70" width="220" height="58" rx="8" class="acc"/>
+  <text x="390" y="94" text-anchor="middle" class="t">2. Desk role check</text>
+  <text x="390" y="112" text-anchor="middle" class="s">QA Lead or Ops Approver?</text>
+
+  <line x1="240" y1="99" x2="280" y2="99" class="f"/>
+
+  <rect x="80" y="180" width="200" height="64" rx="8" class="ok"/>
+  <text x="180" y="206" text-anchor="middle" class="t">Yes ’ Admin nav appears</text>
+  <text x="180" y="224" text-anchor="middle" class="s">after Bug Reports</text>
+
+  <rect x="320" y="180" width="200" height="64" rx="8" class="no"/>
+  <text x="420" y="206" text-anchor="middle" class="t">No ’ link hidden</text>
+  <text x="420" y="224" text-anchor="middle" class="s">QA Engineer / Developer</text>
+
+  <path d="M350 128 V155 H180" class="f"/>
+  <path d="M430 128 V155 H420" class="f"/>
+  <line x1="180" y1="155" x2="180" y2="180" class="f"/>
+  <line x1="420" y1="155" x2="420" y2="180" class="f"/>
+
+  <rect x="560" y="70" width="320" height="174" rx="10" fill="#faf7f2" stroke="#c4b8a5" stroke-width="1.5"/>
+  <text x="580" y="98" class="t">Who can open Admin?</text>
+  <text x="580" y="124" class="s">" Operator: qa.lead@desk.local</text>
+  <text x="580" y="144" class="s">" Shared password + role QA Lead</text>
+  <text x="580" y="164" class="s">" Shared password + role Ops Approver</text>
+  <text x="580" y="190" class="l">Direct URL always works when allowed:</text>
+  <text x="580" y="210" class="s">/admin/users</text>
+  <text x="580" y="228" class="l">Otherwise returns HTTP 403</text>
+
+  <rect x="80" y="290" width="180" height="70" rx="8" class="box"/>
+  <text x="170" y="318" text-anchor="middle" class="t">3. Registered users</text>
+  <text x="170" y="336" text-anchor="middle" class="s">list name · email · role</text>
+
+  <rect x="300" y="290" width="180" height="70" rx="8" class="box"/>
+  <text x="390" y="318" text-anchor="middle" class="t">4. Edit credentials</text>
+  <text x="390" y="336" text-anchor="middle" class="s">name · email · role · pwd</text>
+
+  <rect x="520" y="290" width="180" height="70" rx="8" class="acc"/>
+  <text x="610" y="318" text-anchor="middle" class="t">5. Register user</text>
+  <text x="610" y="336" text-anchor="middle" class="s">create operator account</text>
+
+  <path d="M180 244 V270 H170" class="f"/>
+  <line x1="170" y1="270" x2="170" y2="290" class="f"/>
+  <line x1="260" y1="325" x2="300" y2="325" class="f"/>
+  <line x1="480" y1="325" x2="520" y2="325" class="f"/>
+
+  <text x="40" y="400" class="l">Tip: Password blank on edit keeps the current password. New passwords need at least 8 characters.</text>
+</svg>

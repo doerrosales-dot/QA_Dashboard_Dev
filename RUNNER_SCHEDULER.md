@@ -3,7 +3,7 @@
 **Module:** QA System Pilot → **2. Runner & Scheduler**  
 **URL:** `/qa-pilot?tab=runner`  
 **Project:** PlumbersStock.com QA System & Pilot Plan (`QA-PS-001`)  
-**Document Version:** 1.3 · December 16, 2026
+**Document Version:** 1.4 · December 17, 2026
 
 This page is where operators trigger release-gate suites, watch live console output, manage recurring smoke-check schedules, and review run history.
 

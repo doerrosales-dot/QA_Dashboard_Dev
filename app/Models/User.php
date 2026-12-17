@@ -27,6 +27,19 @@ class User extends Authenticatable
     /**
      * @return array<string, string>
      */
+    public static function roleOptions(): array
+    {
+        return [
+            self::ROLE_QA_LEAD => 'QA Lead',
+            self::ROLE_QA_ENGINEER => 'QA Engineer',
+            self::ROLE_OPS_APPROVER => 'Ops Approver',
+            self::ROLE_DEVELOPER => 'Developer',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
         return [
@@ -35,13 +48,13 @@ class User extends Authenticatable
         ];
     }
 
+    public function isDeskAdmin(): bool
+    {
+        return in_array($this->role, [self::ROLE_QA_LEAD, self::ROLE_OPS_APPROVER], true);
+    }
+
     public function deskRoleLabel(): string
     {
-        return match ($this->role) {
-            self::ROLE_QA_LEAD => 'QA Engineer',
-            self::ROLE_OPS_APPROVER => 'Ops Approver',
-            self::ROLE_DEVELOPER => 'Developer',
-            default => 'QA Engineer',
-        };
+        return self::roleOptions()[$this->role] ?? 'QA Engineer';
     }
 }
