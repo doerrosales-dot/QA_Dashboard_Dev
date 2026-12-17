@@ -173,7 +173,7 @@ Nine modules in the left sidebar. A **Simulation mode** banner appears when `QA_
    - Local / Dev / Live pass rates, 7 Core Suites, Playwright smoke, Flake Intelligence (last 10 runs).
 2. **Test Runner & Scheduler (`runner`):**
    - SSE live console, cache mode, Stop Run / Refresh history.
-   - **Target Environment:** `local` → `http://localhost:3000`, `dev` → `https://dev.plumbersstock.com`, `live` → `https://www.plumbersstock.com`.
+   - **Target Environment:** `local` → `http://localhost:3000`, `dev` → `http://dev.lite.plumbersstock.com`, `live` → `https://www.plumbersstock.com`.
    - Suites: `deploy_check`, `playwright_smoke`, `chunk_check`, `seo_redirect_check`, `compile_pdf`.
    - **Scheduled Runs Manager:** CRUD + pause/enable. Due jobs: `schedule:run` → `qa:dispatch-due-schedules` → `RunScheduledQaSuite`.
    - Completed runs can auto-fire enabled webhooks (`QaWebhookDispatcher`).
@@ -208,7 +208,7 @@ Suite runs and schedules use a **Target Environment** key. Resolved URLs match `
 | Environment | Key | Target URL | When to run |
 | :--- | :--- | :--- | :--- |
 | **Local** | `local` | `http://localhost:3000` | Developer / QA sandbox |
-| **Dev / Staging** | `dev` | `https://dev.plumbersstock.com` | Pre-deploy regression before promoting a build |
+| **Dev / Staging** | `dev` | `http://dev.lite.plumbersstock.com` | Pre-deploy regression before promoting a build |
 | **Live Production** | `live` | `https://www.plumbersstock.com` | Within **15 minutes** after deploy |
 
 Invalid environment values fall back to `live`. Overview KPIs show separate Local / Dev / Live pass rates for the latest `deploy_check` runs.

@@ -68,7 +68,7 @@ class SavedTriageTest extends TestCase
             'title' => 'Search filter spacing off',
             'suite' => 'Search',
             'environment' => 'dev',
-            'url' => 'https://dev.plumbersstock.com/search',
+            'url' => 'http://dev.lite.plumbersstock.com/search',
             'http_status' => 200,
             'expected' => 'Aligned chips',
             'actual' => 'Wrapped unevenly',

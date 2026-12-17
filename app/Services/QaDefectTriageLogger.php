@@ -155,7 +155,7 @@ class QaDefectTriageLogger
     {
         $origin = match ($run->environment) {
             'local' => 'http://localhost:3000',
-            'dev' => 'https://dev.plumbersstock.com',
+            'dev' => 'http://dev.lite.plumbersstock.com',
             default => 'https://www.plumbersstock.com',
         };
 

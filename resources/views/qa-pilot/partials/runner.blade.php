@@ -13,7 +13,7 @@
             <label for="runner-env" class="text-xs font-medium uppercase tracking-[0.14em] text-muted">Target Environment</label>
             <select id="runner-env" class="border border-line bg-paper px-3 py-1.5 text-sm text-ink">
                 <option value="live">Live (https://www.plumbersstock.com)</option>
-                <option value="dev">Dev / Staging (https://dev.plumbersstock.com)</option>
+                <option value="dev">Dev / Staging (http://dev.lite.plumbersstock.com)</option>
                 <option value="local">Local (http://localhost:3000)</option>
             </select>
         </div>
@@ -162,7 +162,7 @@
                 <label class="block text-[11px] uppercase tracking-[0.12em] text-muted">Environment</label>
                 <select name="environment" class="mt-1 w-full border border-line bg-panel px-2 py-1.5 text-xs text-ink">
                     <option value="live">Live (https://www.plumbersstock.com)</option>
-                    <option value="dev">Dev / Staging (https://dev.plumbersstock.com)</option>
+                    <option value="dev">Dev / Staging (http://dev.lite.plumbersstock.com)</option>
                     <option value="local">Local (http://localhost:3000)</option>
                 </select>
             </div>

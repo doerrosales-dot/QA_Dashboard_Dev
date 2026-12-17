@@ -104,7 +104,7 @@ Target aggregate pass rate **≥ 99.0%** across approximately **681** assertions
 | Environment | Key | Typical target | When to run |
 | :--- | :--- | :--- | :--- |
 | **Local** | `local` | `http://localhost:3000` | Developer / QA sandbox |
-| **Dev / Staging** | `dev` | `https://dev.plumbersstock.com` | Pre-deploy regression before promoting a build |
+| **Dev / Staging** | `dev` | `http://dev.lite.plumbersstock.com` | Pre-deploy regression before promoting a build |
 | **Live Production** | `live` | `https://www.plumbersstock.com` | Within **15 minutes** after deploy |
 
 Runner **Target Environment** in `/qa-pilot?tab=runner` maps to these keys. Invalid values fall back to `live`.

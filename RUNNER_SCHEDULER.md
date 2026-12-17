@@ -33,13 +33,13 @@ You can also go directly to:
 
 1. Set **Target Environment**
    - `Live` → `https://www.plumbersstock.com` (`live`)
-   - `Dev / Staging` → `https://dev.plumbersstock.com` (`dev`)
+   - `Dev / Staging` → `http://dev.lite.plumbersstock.com` (`dev`)
    - `Local` → `http://localhost:3000` (`local`)
 
 | Environment | Key | Target URL |
 | :--- | :--- | :--- |
 | **Local** | `local` | `http://localhost:3000` |
-| **Dev / Staging** | `dev` | `https://dev.plumbersstock.com` |
+| **Dev / Staging** | `dev` | `http://dev.lite.plumbersstock.com` |
 | **Live Production** | `live` | `https://www.plumbersstock.com` |
 
 2. Set **Cache Mode**
@@ -165,7 +165,7 @@ On first seed, the desk creates sample jobs such as:
 1. Expand **+ Add Scheduled Smoke Check**.
 2. Fill in:
    - **Job Name** — human label
-   - **Environment** — `local` (`http://localhost:3000`) / `dev` (`https://dev.plumbersstock.com`) / `live` (`https://www.plumbersstock.com`)
+   - **Environment** — `local` (`http://localhost:3000`) / `dev` (`http://dev.lite.plumbersstock.com`) / `live` (`https://www.plumbersstock.com`)
    - **Suite** — deploy check, Playwright smoke, chunk check, or SEO/redirect check
    - **Cache Mode** — normal or no-cache
    - **Cron Expression** — e.g. `0 8 * * *`
@@ -250,7 +250,7 @@ Release gate reminder:
 ### Pre-deploy (Dev)
 
 1. Open Runner & Scheduler.
-2. Environment = **Dev** (`https://dev.plumbersstock.com`), Cache = **Normal** (or No-Cache if validating a fresh build).
+2. Environment = **Dev** (`http://dev.lite.plumbersstock.com`), Cache = **Normal** (or No-Cache if validating a fresh build).
 3. Run **Full Deploy Check**.
 4. Optionally run **Playwright Smoke**.
 5. Confirm gate is not **NO-GO** before promoting.
