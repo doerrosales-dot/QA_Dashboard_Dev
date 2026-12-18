@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\QaAuditLog;
 use App\Models\QaTestRun;
 use App\Support\DeskActor;
+use App\Support\QaExecutionMode;
+use App\Support\QaTargetEnvironments;
 use Closure;
 use Illuminate\Support\Carbon;
 
@@ -13,18 +15,41 @@ class QaSuiteRunner
     private ?string $triageNotice = null;
 
     /**
-     * @var array{created: int, reopened: int, linked: int}
+     * @var array{created: int, reopened: int, linked: int, closed: int}
      */
     private array $lastTriageSummary = [
         'created' => 0,
         'reopened' => 0,
         'linked' => 0,
+        'closed' => 0,
     ];
 
-    public function __construct(private QaDefectTriageLogger $triageLogger) {}
+    public function __construct(
+        private QaDefectTriageLogger $triageLogger,
+        private QaLiveSuiteWorker $liveWorker,
+    ) {}
 
     /**
-     * @return array{created: int, reopened: int, linked: int}
+     * Execute either the in-desk simulation catalog or the live HTTP suite worker.
+     *
+     * @return array<string, mixed>
+     */
+    public function run(
+        string $environment,
+        string $runner,
+        string $cacheMode = 'normal',
+        ?Closure $onLog = null,
+        bool $pause = true,
+    ): array {
+        if (QaExecutionMode::isLive()) {
+            return $this->liveWorker->run($environment, $runner, $cacheMode, $onLog);
+        }
+
+        return $this->simulate($environment, $runner, $cacheMode, $onLog, $pause);
+    }
+
+    /**
+     * @return array{created: int, reopened: int, linked: int, closed: int}
      */
     public function lastTriageSummary(): array
     {
@@ -70,9 +95,7 @@ class QaSuiteRunner
         ?Closure $onLog = null,
         bool $pause = true,
     ): array {
-        if (! in_array($environment, ['local', 'dev', 'live'], true)) {
-            $environment = 'live';
-        }
+        $environment = QaTargetEnvironments::normalize($environment);
 
         $commands = [
             'deploy_check' => 'pnpm run test:deploy',
@@ -93,11 +116,7 @@ class QaSuiteRunner
             $command .= ' --no-cache';
         }
 
-        $targetUrl = match ($environment) {
-            'local' => 'http://localhost:3000',
-            'dev' => 'http://dev.lite.plumbersstock.com',
-            default => 'https://www.plumbersstock.com',
-        };
+        $targetUrl = QaTargetEnvironments::url($environment);
 
         $startedAt = now();
         $logLines = [];
@@ -203,7 +222,7 @@ class QaSuiteRunner
                 }
             }
 
-            if ($environment === 'live') {
+            if (QaTargetEnvironments::isLiveLike($environment)) {
                 $cfChallenged = true;
                 $emit('[edge] Cloudflare Turnstile HTTP 403 (cf-mitigated: challenge) observed -> Flagged as Manual Browser Verification Required.');
             }
@@ -222,7 +241,7 @@ class QaSuiteRunner
             $emit('[playwright] e2e/smoke/site-pages.spec.ts -> 24/24 PASS (0 ChunkLoadError, 0 soft-404)');
             $sleep(150000);
             $emit('[playwright] e2e/smoke/site-links.spec.ts -> 24/24 PASS');
-            if ($environment === 'live') {
+            if (QaTargetEnvironments::isLiveLike($environment)) {
                 $cfChallenged = true;
                 $emit('[edge] Turnstile challenge noticed on headless checkout probe (manual browser verification advised).');
             }
@@ -240,7 +259,7 @@ class QaSuiteRunner
             $emit('[seo] Checking legacy redirects (/cart, /checkout) and retired category HTTP 410...');
             $sleep(150000);
             $total = 18;
-            $passed = $environment === 'live' ? 17 : 18;
+            $passed = QaTargetEnvironments::isLiveLike($environment) ? 17 : 18;
             $failed = $total - $passed;
             $major = $failed;
             $suites = [
@@ -300,7 +319,7 @@ class QaSuiteRunner
             'passed_tests' => $passed,
             'failed_tests' => $failed,
             'pass_rate' => $passRate,
-            'flake_rate' => $environment === 'live' ? 0.5 : 0.0,
+            'flake_rate' => QaTargetEnvironments::isLiveLike($environment) ? 0.5 : 0.0,
             'duration_seconds' => max(4, (int) $finishedAt->diffInSeconds($startedAt) + 12),
             'critical_count' => $critical,
             'major_count' => $major,
@@ -381,31 +400,34 @@ class QaSuiteRunner
     }
 
     /**
-     * @param  array{created: int, reopened: int, linked: int}  $summary
+     * @param  array{created: int, reopened: int, linked: int, closed?: int}  $summary
      */
     private function noticeFor(array $summary): ?string
     {
         $created = $summary['created'];
         $reopened = $summary['reopened'];
         $linked = $summary['linked'];
+        $closed = $summary['closed'] ?? 0;
         $stamp = '['.now()->format('H:i:s').'] ';
 
         if ($created > 0 && $reopened > 0) {
-            return $stamp."[triage] Logged {$created} detected issue(s) and reopened {$reopened} in Defect Triage.";
+            $message = "Logged {$created} detected issue(s) and reopened {$reopened} in Defect Triage.";
+        } elseif ($created > 0) {
+            $message = "Logged {$created} detected issue(s) to Defect Triage.";
+        } elseif ($reopened > 0) {
+            $message = "Reopened {$reopened} detected issue(s) in Defect Triage.";
+        } elseif ($linked > 0) {
+            $message = "{$linked} detected issue(s) already open in Defect Triage.";
+        } elseif ($closed > 0) {
+            $message = "Auto-closed {$closed} resolved issue(s) in Defect Triage.";
+        } else {
+            return null;
         }
 
-        if ($created > 0) {
-            return $stamp."[triage] Logged {$created} detected issue(s) to Defect Triage.";
+        if ($closed > 0 && ! str_starts_with($message, 'Auto-closed')) {
+            $message = rtrim($message, '.')."; auto-closed {$closed} resolved issue(s).";
         }
 
-        if ($reopened > 0) {
-            return $stamp."[triage] Reopened {$reopened} detected issue(s) in Defect Triage.";
-        }
-
-        if ($linked > 0) {
-            return $stamp."[triage] {$linked} detected issue(s) already open in Defect Triage.";
-        }
-
-        return null;
+        return $stamp.'[triage] '.$message;
     }
 }

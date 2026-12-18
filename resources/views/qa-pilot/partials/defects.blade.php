@@ -159,9 +159,11 @@
         <input type="text" name="actual" required placeholder="Actual behavior" class="border border-line bg-paper px-3 py-2 text-sm text-ink">
 
         <select name="environment" class="border border-line bg-paper px-3 py-2 text-sm text-ink">
-            <option value="live">Live</option>
-            <option value="dev">Dev / Staging</option>
-            <option value="local">Local</option>
+            @foreach (\App\Support\QaTargetEnvironments::keys() as $envKey)
+                <option value="{{ $envKey }}" @selected($envKey === 'live')>
+                    {{ \App\Support\QaTargetEnvironments::label($envKey) }}
+                </option>
+            @endforeach
         </select>
 
         <select name="severity" class="border border-line bg-paper px-3 py-2 text-sm text-ink">

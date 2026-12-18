@@ -4,7 +4,7 @@
 **Product:** PlumbersStock Lite (PSLite) — https://www.plumbersstock.com  
 **Dashboard:** QA Dashboard (`/qa-pilot`)  
 **Repository:** `https://github.com/doerrosales-dot/QA_Dashboard_Dev`  
-**Document Version:** 1.4 · December 17, 2026
+**Document Version:** 1.5 · December 17, 2026
 
 ---
 
@@ -36,18 +36,18 @@ The live operator surface for this plan is the **QA System Pilot** module in the
 
 | Role | Responsibilities |
 | :--- | :--- |
-| **QA Lead** | Owns gate decision inputs, PDF attachment discipline, pilot KPI audit, SOP training; manages operator accounts in **Admin** |
+| **QA Lead** | Owns gate decision inputs, PDF attachment discipline, pilot KPI audit, SOP training; sole owner of **Admin** (approve registrations, manage users) |
 | **QA Tester** | Executes suites, logs defects with BR IDs / steps, toggles pilot milestones |
 | **Release Manager** | Schedules pre-deploy Dev and post-deploy Live verification windows |
 | **Frontend / Backend / Edge owners** | Accept triage ownership, fix within SLA, request re-test |
-| **Ops Approver** | Records release sign-off for production; can open **Admin** to manage users |
+| **Ops Approver** | Records release sign-off for production |
 | **Product Owner** | Training, pilot sign-off presentation to Ecommerce Operations |
 
 ### 3.1 Dashboard sign-in
 
 Operators sign in with a **named account** (`DeskOperatorSeeder`; default password `admin`) or the shared `ADMIN_PASSWORD` (default `admin`) plus **name + role**. Audit log entries use `DeskActor` so actions are attributable.
 
-**Admin panel** (`/admin/users`): visible in top nav for desk role **QA Lead** or **Ops Approver**. List, edit, and register operator credentials there.
+New operators can **register** at `/register`; accounts stay **pending** until a **QA Lead** approves them in **Admin** (`/admin/users`). Only QA Lead can open the Admin panel.
 
 ---
 

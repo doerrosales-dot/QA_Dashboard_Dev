@@ -4,13 +4,15 @@ namespace App\Models;
 
 use Database\Factories\QaBugReportFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
+use MongoDB\Laravel\Eloquent\Model;
 
 class QaBugReport extends Model
 {
     /** @use HasFactory<QaBugReportFactory> */
     use HasFactory;
+
+    protected $connection = 'mongodb';
 
     public const STATUSES = [
         'Failed',

@@ -3,22 +3,31 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ApproveRegistrationRequest;
 use App\Http\Requests\StoreAdminUserRequest;
 use App\Http\Requests\UpdateAdminUserRequest;
 use App\Models\User;
 use App\Support\DeskActor;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
 
 class UserController extends Controller
 {
     public function index(): View
     {
+        $pendingUsers = User::query()
+            ->where('status', User::STATUS_PENDING)
+            ->orderByDesc('created_at')
+            ->get();
+
         $users = User::query()
+            ->where('status', '!=', User::STATUS_PENDING)
             ->orderBy('name')
             ->get();
 
         return view('admin.users.index', [
+            'pendingUsers' => $pendingUsers,
             'users' => $users,
             'roleOptions' => User::roleOptions(),
         ]);
@@ -35,16 +44,21 @@ class UserController extends Controller
     {
         $validated = $request->safe()->only(['name', 'email', 'role', 'password']);
 
+        $approverId = Auth::id();
+
         $user = User::query()->create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'role' => $validated['role'],
             'password' => $validated['password'],
+            'status' => User::STATUS_APPROVED,
+            'approved_at' => now(),
+            'approved_by' => $approverId !== null ? (string) $approverId : null,
         ]);
 
         return redirect()
             ->to(route('admin.users.index', absolute: false))
-            ->with('status', 'Registered '.$user->email.'.');
+            ->with('status', 'Registered and approved '.$user->email.'.');
     }
 
     public function edit(User $user): View
@@ -76,5 +90,40 @@ class UserController extends Controller
         return redirect()
             ->to(route('admin.users.index', absolute: false))
             ->with('status', 'Updated credentials for '.$user->email.'.');
+    }
+
+    public function approve(ApproveRegistrationRequest $request, User $user): RedirectResponse
+    {
+        abort_unless($user->isPending(), 404);
+
+        $validated = $request->safe()->only(['role']);
+        $approverId = Auth::id();
+
+        $user->forceFill([
+            'role' => $validated['role'],
+            'status' => User::STATUS_APPROVED,
+            'approved_at' => now(),
+            'approved_by' => $approverId !== null ? (string) $approverId : null,
+        ])->save();
+
+        return redirect()
+            ->to(route('admin.users.index', absolute: false))
+            ->with('status', 'Approved '.$user->email.'. They can sign in now.');
+    }
+
+    public function reject(User $user): RedirectResponse
+    {
+        abort_unless(DeskActor::canManageUsers(), 403);
+        abort_unless($user->isPending(), 404);
+
+        $user->forceFill([
+            'status' => User::STATUS_REJECTED,
+            'approved_at' => null,
+            'approved_by' => null,
+        ])->save();
+
+        return redirect()
+            ->to(route('admin.users.index', absolute: false))
+            ->with('status', 'Rejected registration for '.$user->email.'.');
     }
 }

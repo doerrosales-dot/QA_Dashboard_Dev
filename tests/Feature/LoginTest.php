@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Database\Seeders\DeskOperatorSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Tests\RefreshDatabase;
 use Tests\TestCase;
 
 class LoginTest extends TestCase
@@ -28,8 +28,10 @@ class LoginTest extends TestCase
             ->assertOk()
             ->assertSee('QA Dashboard', false)
             ->assertSee('images/bug-ledger-logo.jpg', false)
-            ->assertSee('Enter the desk', false)
-            ->assertSee('Sign in with an operator account', false);
+            ->assertSee('Sign in', false)
+            ->assertSee('Use the email and password from your approved registration', false)
+            ->assertSee('Use shared desk password instead', false)
+            ->assertSee(route('register', absolute: false), false);
     }
 
     public function test_login_page_explains_when_the_desk_password_is_missing(): void
@@ -150,6 +152,51 @@ class LoginTest extends TestCase
 
         $this->assertSame('QA Lead', session('desk.actor_name'));
         $this->assertAuthenticatedAs(User::query()->where('email', 'qa.lead@desk.local')->first());
+    }
+
+    public function test_approved_registered_user_can_sign_in_with_email_and_password(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Approved Engineer',
+            'email' => 'approved.engineer@desk.local',
+            'role' => User::ROLE_QA_ENGINEER,
+            'status' => User::STATUS_APPROVED,
+            'password' => 'securepass',
+        ]);
+
+        $this->from(route('login', absolute: false))
+            ->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('login.store', absolute: false), [
+                'email' => 'approved.engineer@desk.local',
+                'password' => 'securepass',
+            ])
+            ->assertRedirect(route('cards.index', absolute: false));
+
+        $this->assertAuthenticatedAs($user->fresh());
+        $this->assertSame('Approved Engineer', session('desk.actor_name'));
+        $this->assertSame('QA Engineer', session('desk.actor_role'));
+    }
+
+    public function test_registered_user_login_rejects_wrong_password(): void
+    {
+        User::factory()->create([
+            'email' => 'approved.engineer@desk.local',
+            'status' => User::STATUS_APPROVED,
+            'password' => 'securepass',
+        ]);
+
+        $this->from(route('login', absolute: false))
+            ->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('login.store', absolute: false), [
+                'email' => 'approved.engineer@desk.local',
+                'password' => 'wrong-password',
+            ])
+            ->assertRedirect(route('login', absolute: false))
+            ->assertSessionHasErrors([
+                'email' => 'Those operator credentials are not correct.',
+            ]);
+
+        $this->assertGuest();
     }
 
     public function test_sign_out_clears_the_desk_session(): void

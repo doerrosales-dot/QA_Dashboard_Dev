@@ -5,10 +5,10 @@ namespace Tests\Feature;
 use App\Mail\BugReportMail;
 use App\Models\QaBugReport;
 use App\Models\QaBugReportRecipient;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Tests\RefreshDatabase;
 use Tests\TestCase;
 
 class BugReportTest extends TestCase

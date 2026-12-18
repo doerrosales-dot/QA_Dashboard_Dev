@@ -13,7 +13,8 @@
             <div>
                 <label class="block text-xs uppercase tracking-[0.14em] text-muted">Environment</label>
                 <select name="environment" class="mt-1 w-full border border-line bg-paper px-3 py-2 text-sm text-ink">
-                    <option value="live">Live Production</option>
+                    <option value="live_www">Live (www)</option>
+                    <option value="live">Live (internal)</option>
                     <option value="dev">Dev / Staging</option>
                 </select>
             </div>

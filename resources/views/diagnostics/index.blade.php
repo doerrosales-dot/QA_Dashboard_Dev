@@ -113,9 +113,11 @@
                     <label for="diag-env" class="block text-[11px] uppercase tracking-[0.12em] text-muted">Environment</label>
                     <select id="diag-env" name="environment" class="mt-1 w-full border border-line bg-paper px-2 py-1.5 text-xs text-ink">
                         <option value="">All environments</option>
-                        <option value="local" @selected($filters['environment'] === 'local')>Local</option>
-                        <option value="dev" @selected($filters['environment'] === 'dev')>Dev / Staging</option>
-                        <option value="live" @selected($filters['environment'] === 'live')>Live</option>
+                        @foreach (\App\Support\QaTargetEnvironments::keys() as $envKey)
+                            <option value="{{ $envKey }}" @selected($filters['environment'] === $envKey)>
+                                {{ \App\Support\QaTargetEnvironments::label($envKey) }}
+                            </option>
+                        @endforeach
                     </select>
                 </div>
 

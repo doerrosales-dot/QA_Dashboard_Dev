@@ -3,7 +3,7 @@
 **Project:** PlumbersStock.com QA System & Release Management Dashboard (`QA-PS-001`)  
 **Repository:** `https://github.com/doerrosales-dot/QA_Dashboard_Dev`  
 **Stack:** Laravel 13 · PHP 8.3 · SQLite · Tailwind CSS v4 · Vite 8  
-**Document Version:** 1.6 · December 17, 2026
+**Document Version:** 1.7 · December 17, 2026
 
 ---
 
@@ -23,9 +23,10 @@ The **QA Dashboard** is a centralized web application for tracking bugs and non-
 | Error Diagnostics | `/error-diagnostics` | Any signed-in desk session |
 | Saved Triages | `/saved-triages` | Any signed-in desk session |
 | Bug Reports | `/bug-reports` | Any signed-in desk session |
-| **Admin · Users** | `/admin/users` | **QA Lead** or **Ops Approver** only |
+| **Register** | `/register` | Guests (creates pending account) |
+| **Admin · Users** | `/admin/users` | **QA Lead** only |
 
-Top nav order: Bug List → Project List → Documents → QA System Pilot → Error Diagnostics → Saved Triages → Bug Reports → **Admin** (when allowed).
+Top nav order: Bug List → Project List → Documents → QA System Pilot → Error Diagnostics → Saved Triages → Bug Reports → **Admin** (QA Lead only).
 
 ### 1.2 System flowcharts
 
@@ -67,19 +68,26 @@ Use this section as the operator how-to. Pair it with the [Visual Walkthrough](Q
 
 ![How to sign in flowchart](public/images/docs/how-to-login.png)
 
-### 2.2 Admin panel — manage users
+### 2.2 Registration (QA Lead approval)
 
-1. Sign in with desk role **QA Lead** or **Ops Approver** (operator email *or* shared password + that role).
+1. From `/login`, open **Register for QA Lead approval** (or go to `/register`).
+2. Enter name, email, requested role (**not** QA Lead), and password (8+ characters).
+3. Submit — account is created as **pending** and cannot sign in yet.
+4. A **QA Lead** opens **Admin** → **Pending registrations** → **Approve** (optionally change role) or **Reject**.
+
+### 2.3 Admin panel — manage users
+
+1. Sign in as **QA Lead** (operator `qa.lead@desk.local` *or* shared password + role **QA Lead**).
 2. Click **Admin** in the top navigation (after Bug Reports), or open `/admin/users`.
-3. **Registered users** — review name, email, role, created time.
-4. **Edit credentials** — change name, email, role; leave password blank to keep it; new passwords need **8+** characters.
-5. **Register user** — create a new operator account.
+3. **Pending registrations** — approve or reject public sign-ups.
+4. **Approved & rejected accounts** — edit credentials (name, email, role; blank password keeps current).
+5. **Create user** — QA Lead can create an already-approved operator immediately.
 
-If your role is QA Engineer or Developer, the Admin link is hidden and `/admin/users` returns **403**.
+Ops Approver, QA Engineer, and Developer cannot open Admin (`403`).
 
 ![Admin panel navigation flowchart](public/images/docs/admin-panel.png)
 
-### 2.3 Daily desk workflow
+### 2.4 Daily desk workflow
 
 Recommended order for a release-day or triage shift:
 
@@ -87,7 +95,7 @@ Recommended order for a release-day or triage shift:
 
 ![Daily desk workflow flowchart](public/images/docs/daily-desk-workflow.png)
 
-### 2.4 Bug Reports — create and send
+### 2.5 Bug Reports — create and send
 
 1. Open `/bug-reports` → **Recipients** → add emails.
 2. **New report** → fill Excel-aligned fields (Test Case ID, Module, Procedure, Expected/Actual, etc.).
@@ -97,7 +105,7 @@ Recommended order for a release-day or triage shift:
 
 ![Bug report create and send flowchart](public/images/docs/bug-report-flow.png)
 
-### 2.5 Defect triage loop
+### 2.6 Defect triage loop
 
 1. From a suite failure (or manual find), open **Defect Triage** (`/qa-pilot?tab=defects`).
 2. Set severity, ownership, status, SLA.
@@ -108,7 +116,7 @@ Recommended order for a release-day or triage shift:
 
 ![Defect triage loop flowchart](public/images/docs/triage-loop.png)
 
-### 2.6 Local setup & start
+### 2.7 Local setup & start
 
 ![Local setup and start flowchart](public/images/docs/local-setup.png)
 
@@ -120,7 +128,8 @@ Recommended order for a release-day or triage shift:
   1. **Operator account** — email + password (seed with `php artisan db:seed --class=DeskOperatorSeeder`; defaults include `qa.lead@desk.local` / `admin`).
   2. **Shared desk password** — `ADMIN_PASSWORD` in `.env` (default `admin`; plaintext or bcrypt), plus required **name** and **role** so actions are attributable.
 - Session stores `desk.authenticated`, `desk.actor_name`, and `desk.actor_role` (`DeskActor`). The header shows the current operator.
-- **Admin access:** `DeskActor::canManageUsers()` — true for operator roles `qa_lead` / `ops_approver`, or shared-password desk roles **QA Lead** / **Ops Approver**. Guarded by `desk.admin` middleware.
+- **Admin access:** `DeskActor::canManageUsers()` — **QA Lead only** (approved `qa_lead` operator, or shared-password desk role **QA Lead**). Guarded by `desk.admin` middleware.
+- **Registration:** `/register` creates `status=pending` users; they cannot sign in until a QA Lead approves them.
 - **Session Guard:** Custom `auth.desk` middleware protects all dashboard routes.
 - **CSRF & Cross-Site Protection:** `RejectCrossSiteWrites` middleware and Laravel CSRF tokens protect write operations.
 - **Rate Limiting:** Dedicated throttles for `login`, `desk`, `sync`, and `comments`.
@@ -130,7 +139,7 @@ Recommended order for a release-day or triage shift:
 | :--- | :--- | :---: | :---: |
 | QA Lead | `qa.lead@desk.local` | `admin` | Yes |
 | QA Tester | `qa.tester@desk.local` | `admin` | No |
-| Ops Approver | `ops@desk.local` | `admin` | Yes |
+| Ops Approver | `ops@desk.local` | `admin` | No |
 
 ---
 
@@ -193,11 +202,15 @@ Business Rule ID, expected/actual, steps to replicate, cause/fix, stack trace, s
 Filterable ledger of triaged defects with KPI counts.
 
 ### 4.8 Admin · Users (`/admin/users`)
-- **Nav:** **Admin** link (after Bug Reports) when desk role is QA Lead or Ops Approver.
-- **List:** Registered operators — name, email, role, created time.
+- **Nav:** **Admin** link (after Bug Reports) for **QA Lead** only.
+- **Pending registrations:** Approve (assign role) or reject public `/register` requests.
+- **List:** Approved and rejected operators — name, email, role, status, created time.
 - **Edit credentials:** Name, email, role; optional password change (min 8 characters; blank keeps current).
-- **Register user:** Create a new operator account (`POST /admin/users`).
-- **Routes:** `admin.users.index` · `create` · `store` · `edit` · `update` under `desk.admin` middleware.
+- **Create user:** QA Lead creates an immediately approved operator (`POST /admin/users`).
+- **Routes:** `admin.users.index` · `create` · `store` · `edit` · `update` · `approve` · `reject` under `desk.admin` middleware.
+
+### 4.9 Register (`/register`)
+Public form to request an operator account. Creates a **pending** user; sign-in is blocked until QA Lead approval. Cannot request the QA Lead role.
 
 ---
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\QaDefect;
+use App\Support\QaTargetEnvironments;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -48,7 +49,7 @@ class SavedTriageController extends Controller
             $status = '';
         }
 
-        if (in_array($environment, ['local', 'dev', 'live'], true)) {
+        if (QaTargetEnvironments::isValid($environment)) {
             $query->where('environment', $environment);
         } else {
             $environment = '';

@@ -40,6 +40,18 @@ class StoreLoginRequest extends FormRequest
             $user = User::query()->where('email', $email)->first();
 
             if ($user !== null && Hash::check($password, $user->password)) {
+                if ($user->isPending()) {
+                    throw ValidationException::withMessages([
+                        'email' => 'Your registration is waiting for QA Lead approval.',
+                    ]);
+                }
+
+                if ($user->isRejected()) {
+                    throw ValidationException::withMessages([
+                        'email' => 'This registration was rejected. Contact a QA Lead for help.',
+                    ]);
+                }
+
                 Auth::login($user);
 
                 return $user;

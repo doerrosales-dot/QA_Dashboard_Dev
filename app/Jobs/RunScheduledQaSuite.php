@@ -16,7 +16,7 @@ class RunScheduledQaSuite implements ShouldQueue
 
     public int $tries = 1;
 
-    public function __construct(public int $scheduledJobId) {}
+    public function __construct(public int|string $scheduledJobId) {}
 
     public function handle(QaSuiteRunner $runner, QaWebhookDispatcher $webhooks): void
     {
@@ -26,7 +26,7 @@ class RunScheduledQaSuite implements ShouldQueue
             return;
         }
 
-        $result = $runner->simulate(
+        $result = $runner->run(
             $job->environment,
             $job->runner_type,
             $job->cache_mode,

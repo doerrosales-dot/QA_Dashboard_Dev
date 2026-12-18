@@ -206,7 +206,7 @@ class QaDeployCheckPlan
      */
     public static function planFor(string $environment): array
     {
-        $applyLiveFailures = $environment === 'live';
+        $applyLiveFailures = in_array($environment, ['live', 'live_www'], true);
 
         return array_map(function (array $suite) use ($applyLiveFailures): array {
             $failures = $applyLiveFailures ? $suite['live_failures'] : [];

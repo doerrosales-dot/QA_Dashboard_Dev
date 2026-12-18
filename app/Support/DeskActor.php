@@ -33,7 +33,7 @@ class DeskActor
         return self::DEFAULT_ROLE;
     }
 
-    public static function remember(string $name, string $role, ?int $userId = null): void
+    public static function remember(string $name, string $role, int|string|null $userId = null): void
     {
         session([
             'desk.authenticated' => true,
@@ -63,8 +63,8 @@ class DeskActor
     }
 
     /**
-     * Admin user management is available to QA Lead / Ops Approver desk roles
-     * (operator Auth accounts or shared-password sessions with that role).
+     * Admin user management is available only to QA Lead
+     * (approved operator account or shared-password session with that role).
      */
     public static function canManageUsers(): bool
     {
@@ -74,6 +74,6 @@ class DeskActor
             return true;
         }
 
-        return in_array(self::role(), ['QA Lead', 'Ops Approver'], true);
+        return self::role() === 'QA Lead';
     }
 }

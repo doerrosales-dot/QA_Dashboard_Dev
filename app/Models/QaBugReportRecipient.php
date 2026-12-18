@@ -5,12 +5,14 @@ namespace App\Models;
 use Database\Factories\QaBugReportRecipientFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
+use MongoDB\Laravel\Eloquent\Model;
 
 class QaBugReportRecipient extends Model
 {
     /** @use HasFactory<QaBugReportRecipientFactory> */
     use HasFactory;
+
+    protected $connection = 'mongodb';
 
     /**
      * @var list<string>

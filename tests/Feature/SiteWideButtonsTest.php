@@ -10,10 +10,10 @@ use App\Models\QaPilotMilestone;
 use App\Models\QaScheduledJob;
 use App\Models\QaWebhookRule;
 use Database\Seeders\QaPilotSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Tests\RefreshDatabase;
 use Tests\TestCase;
 
 class SiteWideButtonsTest extends TestCase

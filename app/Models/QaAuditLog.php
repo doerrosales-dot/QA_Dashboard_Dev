@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use MongoDB\Laravel\Eloquent\Model;
 
 class QaAuditLog extends Model
 {
+    protected $connection = 'mongodb';
+
     public const ROLES = [
         'QA Lead',
         'QA Engineer',
@@ -33,7 +35,7 @@ class QaAuditLog extends Model
         string $action,
         string $summary,
         ?string $targetType = null,
-        ?int $targetId = null,
+        int|string|null $targetId = null,
         ?string $details = null,
     ): self {
         return self::query()->create([

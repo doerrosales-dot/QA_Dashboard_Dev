@@ -11,19 +11,23 @@ use App\Models\QaTestRun;
 use App\Models\QaWebhookRule;
 use App\Services\QaSuiteRunner;
 use App\Services\QaWebhookDispatcher;
+use App\Services\QaWorkerHealth;
 use App\Services\SimplePdfBuilder;
 use App\Support\DeskActor;
+use App\Support\QaExecutionMode;
+use App\Support\QaTargetEnvironments;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class QaPilotController extends Controller
 {
-    public function index(Request $request): View|RedirectResponse
+    public function index(Request $request, QaWorkerHealth $workerHealth): View|RedirectResponse
     {
         $tab = $request->string('tab')->toString();
 
@@ -37,17 +41,15 @@ class QaPilotController extends Controller
             $tab = 'overview';
         }
 
-        $selectedEnv = $request->string('env')->toString();
-        if (! in_array($selectedEnv, ['local', 'dev', 'live'], true)) {
-            $selectedEnv = 'live';
-        }
+        $selectedEnv = QaTargetEnvironments::normalize($request->string('env')->toString());
 
         $runs = QaTestRun::query()->latest('started_at')->latest('id')->get();
-        $latestByEnv = [
-            'local' => $runs->first(fn (QaTestRun $r): bool => $r->environment === 'local' && $r->runner_type === 'deploy_check'),
-            'dev' => $runs->first(fn (QaTestRun $r): bool => $r->environment === 'dev' && $r->runner_type === 'deploy_check'),
-            'live' => $runs->first(fn (QaTestRun $r): bool => $r->environment === 'live' && $r->runner_type === 'deploy_check'),
-        ];
+        $latestByEnv = [];
+        foreach (QaTargetEnvironments::keys() as $envKey) {
+            $latestByEnv[$envKey] = $runs->first(
+                fn (QaTestRun $r): bool => $r->environment === $envKey && $r->runner_type === 'deploy_check'
+            );
+        }
 
         $latestPlaywright = $runs->first(fn (QaTestRun $r): bool => $r->runner_type === 'playwright_smoke');
         $defects = QaDefect::query()->latest('id')->get();
@@ -97,19 +99,26 @@ class QaPilotController extends Controller
         $compareGroups = [];
 
         foreach ($runnerLabels as $runnerType => $runnerLabel) {
-            $typeRuns = $runs->where('runner_type', $runnerType)->values();
+            // Newest first so index 0 = latest (target default), index 1 = previous (baseline default).
+            $typeRuns = $runs
+                ->where('runner_type', $runnerType)
+                ->sortByDesc(fn (QaTestRun $run): string => ($run->started_at?->format('YmdHis') ?? '0').'-'.$run->id)
+                ->values();
 
             if ($typeRuns->isEmpty()) {
                 continue;
             }
 
-            $selectedTargetId = is_array($targetSelection) ? (int) ($targetSelection[$runnerType] ?? 0) : 0;
-            $selectedBaseId = is_array($baseSelection) ? (int) ($baseSelection[$runnerType] ?? 0) : 0;
+            $latestRun = $typeRuns->get(0);
+            $previousRun = $typeRuns->get(1) ?? $latestRun;
 
-            $groupTarget = $typeRuns->firstWhere('id', $selectedTargetId) ?? $typeRuns->first();
-            $groupBase = $typeRuns->firstWhere('id', $selectedBaseId)
-                ?? $typeRuns->first(fn (QaTestRun $r): bool => $groupTarget !== null && $r->id !== $groupTarget->id)
-                ?? $groupTarget;
+            $selectedTargetId = is_array($targetSelection) ? (string) ($targetSelection[$runnerType] ?? '') : '';
+            $selectedBaseId = is_array($baseSelection) ? (string) ($baseSelection[$runnerType] ?? '') : '';
+
+            $groupTarget = ($selectedTargetId !== '' ? $typeRuns->firstWhere('id', $selectedTargetId) : null)
+                ?? $latestRun;
+            $groupBase = ($selectedBaseId !== '' ? $typeRuns->firstWhere('id', $selectedBaseId) : null)
+                ?? $previousRun;
 
             $compareGroups[$runnerType] = [
                 'type' => $runnerType,
@@ -149,8 +158,25 @@ class QaPilotController extends Controller
             'openMinor' => $openMinor,
             'cloudflareCount' => $cloudflareCount,
             'kpis' => $kpis,
-            'simulationMode' => (bool) config('qa.simulation_mode'),
+            'simulationMode' => QaExecutionMode::isSimulation(),
+            'workerHealth' => $workerHealth->report(),
         ]);
+    }
+
+    public function toggleExecutionMode(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'mode' => ['required', 'string', Rule::in(['simulation', 'live'])],
+        ]);
+
+        $simulation = $validated['mode'] === 'simulation';
+        QaExecutionMode::setSimulation($simulation);
+
+        $label = $simulation ? 'Simulation mode' : 'Live mode';
+
+        return redirect()
+            ->back(fallback: route('qa-pilot.index', absolute: false))
+            ->with('status', $label.' is now active for this session.');
     }
 
     public function streamRun(Request $request, QaSuiteRunner $runner, QaWebhookDispatcher $webhooks): StreamedResponse
@@ -160,6 +186,11 @@ class QaPilotController extends Controller
         $cacheMode = $request->string('cache_mode')->toString() === 'no-cache' ? 'no-cache' : 'normal';
 
         return response()->stream(function () use ($env, $runnerKey, $cacheMode, $runner, $webhooks): void {
+            // Full deploy checks run for many minutes; keep the SSE worker alive after the
+            // browser tabs away and prevent PHP from aborting mid-suite.
+            ignore_user_abort(true);
+            set_time_limit(0);
+
             $send = function (string $event, array $payload): void {
                 echo "event: {$event}\n";
                 echo 'data: '.json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n\n";
@@ -171,12 +202,14 @@ class QaPilotController extends Controller
                 flush();
             };
 
-            $result = $runner->simulate(
+            $result = $runner->run(
                 $env,
                 $runnerKey,
                 $cacheMode,
                 onLog: fn (string $line) => $send('log', ['line' => $line]),
             );
+
+            $simulation = (bool) ($result['simulation'] ?? QaExecutionMode::isSimulation());
 
             $run = $runner->persist($result);
             $webhooks->dispatchForRun($run);
@@ -194,7 +227,7 @@ class QaPilotController extends Controller
                 'pass_rate' => $run->pass_rate,
                 'passed' => $run->passed_tests,
                 'total' => $run->total_tests,
-                'simulation' => true,
+                'simulation' => $simulation,
                 'defects_logged' => $triage['created'] + $triage['reopened'],
                 'defects_linked' => $triage['linked'],
             ]);
@@ -213,7 +246,7 @@ class QaPilotController extends Controller
             'business_rule_id' => ['nullable', 'string', 'max:40'],
             'title' => ['required', 'string', 'max:200'],
             'suite' => ['required', 'string', 'max:60'],
-            'environment' => ['required', 'in:local,dev,live'],
+            'environment' => ['required', 'in:'.QaTargetEnvironments::validationIn()],
             'url' => ['required', 'string', 'max:255'],
             'http_status' => ['nullable', 'integer', 'min:100', 'max:599'],
             'expected' => ['required', 'string', 'max:1000'],
@@ -347,7 +380,7 @@ class QaPilotController extends Controller
     {
         $validated = $request->validate([
             'release_tag' => ['required', 'string', 'max:80'],
-            'environment' => ['required', 'in:dev,live'],
+            'environment' => ['required', Rule::in(['dev', 'live', 'live_www'])],
             'reviewer_name' => ['required', 'string', 'max:120'],
             'decision' => ['required', 'in:GO,CONDITIONAL,NO-GO'],
             'notes' => ['nullable', 'string', 'max:2000'],
@@ -651,6 +684,57 @@ class QaPilotController extends Controller
         ]);
     }
 
+    public function loginCredentialsPdf(SimplePdfBuilder $pdf): Response
+    {
+        $sharedPassword = (string) config('desk.password', 'admin');
+        if ($sharedPassword === '') {
+            $sharedPassword = '(not set — configure ADMIN_PASSWORD)';
+        }
+
+        $lines = [
+            '## Important',
+            'These are local/default desk credentials for the QA Dashboard.',
+            'Change ADMIN_PASSWORD and operator passwords before any shared or production host.',
+            'Do not commit real passwords. Seed defaults come from DeskOperatorSeeder.',
+            '',
+            '## How to sign in',
+            'KV:Sign-in URL|/login',
+            'KV:Registration URL|/register (pending until a QA Lead approves)',
+            'KV:Admin URL|/admin/users (QA Lead only)',
+            'KV:Seed operators|php artisan db:seed --class=DeskOperatorSeeder',
+            '',
+            '## Operator accounts (seeded)',
+            'TH:Email|Password|Role',
+            '---',
+            'TR:qa.lead@desk.local|admin|QA Lead (admin panel)',
+            'TR:qa.tester@desk.local|admin|QA Engineer',
+            'TR:ops@desk.local|admin|Ops Approver',
+            '',
+            '## Shared desk password',
+            'Open /login → "Use shared desk password instead".',
+            'KV:Desk password|'.$sharedPassword,
+            'KV:Required fields|Your name + Role + Desk password',
+            'KV:Config key|ADMIN_PASSWORD (.env) → config desk.password',
+            '',
+            '## After sign-in',
+            'Use Live mode + php artisan qa:worker-check when running real PSLite suites.',
+            'Scheduler: php artisan schedule:work or bin/qa-schedule-run.cmd every minute.',
+        ];
+
+        $binary = $pdf->build(
+            'QA Dashboard Login Credentials',
+            'Local operator accounts and shared desk password',
+            $lines,
+            'PLUMBERSSTOCK · QA DESK · LOCAL ACCESS'
+        );
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="qa-dashboard-login-credentials.pdf"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function deployCheckMarkdown(): Response
     {
         if (! QaTestRun::query()->exists()) {
@@ -683,7 +767,7 @@ class QaPilotController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'environment' => ['required', 'in:local,dev,live'],
+            'environment' => ['required', 'in:'.QaTargetEnvironments::validationIn()],
             'runner_type' => ['required', 'in:deploy_check,playwright_smoke,chunk_check,seo_redirect_check'],
             'cache_mode' => ['required', 'in:normal,no-cache'],
             'cron_expression' => ['required', 'string', 'max:60'],
@@ -887,10 +971,11 @@ class QaPilotController extends Controller
             ];
         }
 
+        // Problems first: new regressions, then still-failing, then fixed, then clean.
         $categoryOrder = [
             'regression' => 0,
-            'fixed' => 1,
-            'persistent' => 2,
+            'persistent' => 1,
+            'fixed' => 2,
             'unchanged' => 3,
         ];
 

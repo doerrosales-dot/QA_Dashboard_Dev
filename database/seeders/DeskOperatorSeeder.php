@@ -38,6 +38,8 @@ class DeskOperatorSeeder extends Seeder
                     'name' => $operator['name'],
                     'role' => $operator['role'],
                     'password' => Hash::make($operator['password']),
+                    'status' => User::STATUS_APPROVED,
+                    'approved_at' => now(),
                 ],
             );
         }

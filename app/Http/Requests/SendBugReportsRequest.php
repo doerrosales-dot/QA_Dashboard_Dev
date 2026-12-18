@@ -18,9 +18,9 @@ class SendBugReportsRequest extends FormRequest
     {
         return [
             'report_ids' => ['required', 'array', 'min:1'],
-            'report_ids.*' => ['integer', 'exists:qa_bug_reports,id'],
+            'report_ids.*' => ['string', 'exists:qa_bug_reports,_id'],
             'recipient_ids' => ['required', 'array', 'min:1'],
-            'recipient_ids.*' => ['integer', 'exists:qa_bug_report_recipients,id'],
+            'recipient_ids.*' => ['string', 'exists:qa_bug_report_recipients,_id'],
         ];
     }
 

@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Tests\RefreshDatabase;
 use Tests\TestCase;
 
 class AdminUserTest extends TestCase
@@ -14,6 +14,17 @@ class AdminUserTest extends TestCase
     public function test_shared_desk_qa_engineer_cannot_open_admin_users(): void
     {
         $this->get(route('admin.users.index', absolute: false))
+            ->assertForbidden();
+    }
+
+    public function test_shared_desk_ops_approver_cannot_open_admin_users(): void
+    {
+        $this->withSession([
+            'desk.authenticated' => true,
+            'desk.actor_name' => 'ops',
+            'desk.actor_role' => 'Ops Approver',
+        ])
+            ->get(route('admin.users.index', absolute: false))
             ->assertForbidden();
     }
 
@@ -30,7 +41,7 @@ class AdminUserTest extends TestCase
         ])
             ->get(route('admin.users.index', absolute: false))
             ->assertOk()
-            ->assertSee('Registered users', false)
+            ->assertSee('Pending registrations', false)
             ->assertSee('Admin', false)
             ->assertSee('qa.tester@desk.local', false);
 
@@ -61,6 +72,21 @@ class AdminUserTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_ops_approver_operator_cannot_open_admin_users(): void
+    {
+        $ops = User::factory()->opsApprover()->create();
+
+        $this->actingAs($ops)
+            ->withSession([
+                'desk.authenticated' => true,
+                'desk.actor_name' => $ops->name,
+                'desk.actor_role' => $ops->deskRoleLabel(),
+                'desk.user_id' => $ops->id,
+            ])
+            ->get(route('admin.users.index', absolute: false))
+            ->assertForbidden();
+    }
+
     public function test_qa_lead_can_list_registered_users(): void
     {
         $admin = User::factory()->qaLead()->create([
@@ -79,7 +105,6 @@ class AdminUserTest extends TestCase
             ])
             ->get(route('admin.users.index', absolute: false))
             ->assertOk()
-            ->assertSee('Registered users', false)
             ->assertSee('qa.lead@desk.local', false)
             ->assertSee('qa.tester@desk.local', false)
             ->assertSee(route('admin.users.edit', $engineer, absolute: false), false);
@@ -123,7 +148,7 @@ class AdminUserTest extends TestCase
 
     public function test_password_can_be_left_unchanged_when_blank(): void
     {
-        $admin = User::factory()->opsApprover()->create();
+        $admin = User::factory()->qaLead()->create();
         $target = User::factory()->create([
             'password' => Hash::make('keep-password'),
         ]);
@@ -149,7 +174,7 @@ class AdminUserTest extends TestCase
         $this->assertTrue(Hash::check('keep-password', $target->fresh()->password));
     }
 
-    public function test_qa_lead_can_register_a_user(): void
+    public function test_qa_lead_can_create_an_approved_user(): void
     {
         $admin = User::factory()->qaLead()->create();
 
@@ -174,6 +199,50 @@ class AdminUserTest extends TestCase
         $this->assertDatabaseHas('users', [
             'email' => 'new.ops@desk.local',
             'role' => User::ROLE_QA_ENGINEER,
+            'status' => User::STATUS_APPROVED,
         ]);
+    }
+
+    public function test_qa_lead_can_approve_and_reject_pending_registrations(): void
+    {
+        $admin = User::factory()->qaLead()->create();
+        $pending = User::factory()->pending()->create([
+            'email' => 'wait@desk.local',
+            'role' => User::ROLE_DEVELOPER,
+        ]);
+        $rejectMe = User::factory()->pending()->create([
+            'email' => 'nope@desk.local',
+        ]);
+
+        $this->actingAs($admin)
+            ->withSession([
+                'desk.authenticated' => true,
+                'desk.actor_name' => $admin->name,
+                'desk.actor_role' => $admin->deskRoleLabel(),
+                'desk.user_id' => $admin->id,
+            ])
+            ->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('admin.users.approve', $pending, absolute: false), [
+                'role' => User::ROLE_QA_ENGINEER,
+            ])
+            ->assertRedirect(route('admin.users.index', absolute: false));
+
+        $pending->refresh();
+        $this->assertTrue($pending->isApproved());
+        $this->assertSame(User::ROLE_QA_ENGINEER, $pending->role);
+        $this->assertSame($admin->id, $pending->approved_by);
+
+        $this->actingAs($admin)
+            ->withSession([
+                'desk.authenticated' => true,
+                'desk.actor_name' => $admin->name,
+                'desk.actor_role' => $admin->deskRoleLabel(),
+                'desk.user_id' => $admin->id,
+            ])
+            ->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('admin.users.reject', $rejectMe, absolute: false))
+            ->assertRedirect(route('admin.users.index', absolute: false));
+
+        $this->assertTrue($rejectMe->fresh()->isRejected());
     }
 }

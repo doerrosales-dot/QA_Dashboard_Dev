@@ -9,7 +9,7 @@ use App\Models\QaScheduledJob;
 use App\Models\QaTestRun;
 use App\Services\QaSuiteRunner;
 use App\Services\QaWebhookDispatcher;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\RefreshDatabase;
 use Tests\TestCase;
 
 class QaDeployCheckTriageTest extends TestCase

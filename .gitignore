@@ -25,6 +25,7 @@
 /database/*.sqlite-journal
 /storage/pail
 /vendor
+/vendor-src/
 _ide_helper.php
 Homestead.json
 Homestead.yaml

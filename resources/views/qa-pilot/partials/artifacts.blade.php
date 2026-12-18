@@ -5,7 +5,7 @@
     </p>
 
     {{-- Generated Reports --}}
-    <div class="mt-5 grid gap-3 sm:grid-cols-3">
+    <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div class="flex flex-col justify-between border border-line bg-paper p-4">
             <div>
                 <p class="font-mono text-xs font-semibold text-ink">post-deployment-report-latest.pdf</p>
@@ -22,6 +22,16 @@
                 <p class="mt-1 text-xs text-muted">Compiled open defects, expected vs. actual output, root causes, and SLA timers.</p>
             </div>
             <a href="{{ route('qa-pilot.reports.failed-tests', absolute: false) }}" class="mt-3 inline-block cursor-pointer border border-ink bg-panel px-3 py-1.5 text-center text-xs font-medium text-ink transition hover:bg-ink hover:text-paper">
+                Download PDF
+            </a>
+        </div>
+
+        <div class="flex flex-col justify-between border border-line bg-paper p-4">
+            <div>
+                <p class="font-mono text-xs font-semibold text-ink">qa-dashboard-login-credentials.pdf</p>
+                <p class="mt-1 text-xs text-muted">Local operator emails/passwords and shared desk password for /login.</p>
+            </div>
+            <a href="{{ route('qa-pilot.reports.login-credentials', absolute: false) }}" class="mt-3 inline-block cursor-pointer border border-ink bg-panel px-3 py-1.5 text-center text-xs font-medium text-ink transition hover:bg-ink hover:text-paper">
                 Download PDF
             </a>
         </div>

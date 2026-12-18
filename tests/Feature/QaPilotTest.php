@@ -5,9 +5,10 @@ namespace Tests\Feature;
 use App\Models\QaDefect;
 use App\Models\QaPilotMilestone;
 use App\Models\QaSignOff;
+use App\Models\QaTestRun;
 use Database\Seeders\QaPilotMilestoneSeeder;
 use Database\Seeders\QaPilotSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\RefreshDatabase;
 use Tests\TestCase;
 
 class QaPilotTest extends TestCase
@@ -40,8 +41,8 @@ class QaPilotTest extends TestCase
         $this->get('/qa-pilot?tab=compare')
             ->assertOk()
             ->assertSee('Run Comparison &amp; Regression Diff', false)
-            ->assertSee('Pass Rate Delta')
-            ->assertSee('fails')
+            ->assertSee('Pass rate change')
+            ->assertSee('Baseline fails')
             ->assertSee('Clean');
 
         $this->get('/qa-pilot?tab=artifacts')
@@ -99,6 +100,72 @@ class QaPilotTest extends TestCase
             ->assertDontSee('No pilot milestones are stored for this desk yet.');
 
         $this->assertSame(12, QaPilotMilestone::query()->count());
+    }
+
+    public function test_compare_defaults_to_previous_baseline_and_latest_target(): void
+    {
+        $older = QaTestRun::query()->create([
+            'environment' => 'live',
+            'runner_type' => 'deploy_check',
+            'cache_mode' => 'normal',
+            'command' => 'pnpm run test:deploy',
+            'status' => 'conditional',
+            'gate' => 'CONDITIONAL',
+            'total_tests' => 100,
+            'passed_tests' => 99,
+            'failed_tests' => 1,
+            'pass_rate' => 99.0,
+            'flake_rate' => 0,
+            'duration_seconds' => 40,
+            'critical_count' => 0,
+            'major_count' => 1,
+            'minor_count' => 0,
+            'cloudflare_challenged' => false,
+            'suites_json' => [
+                ['name' => 'Checkout', 'passed' => 10, 'failed' => 1, 'total' => 11, 'duration' => 5, 'status' => 'major'],
+            ],
+            'log_output' => 'older',
+            'started_at' => now()->subHour(),
+            'finished_at' => now()->subHour()->addMinutes(5),
+        ]);
+
+        $newer = QaTestRun::query()->create([
+            'environment' => 'live_www',
+            'runner_type' => 'deploy_check',
+            'cache_mode' => 'normal',
+            'command' => 'pnpm run test:deploy',
+            'status' => 'conditional',
+            'gate' => 'CONDITIONAL',
+            'total_tests' => 100,
+            'passed_tests' => 89,
+            'failed_tests' => 11,
+            'pass_rate' => 89.0,
+            'flake_rate' => 0,
+            'duration_seconds' => 55,
+            'critical_count' => 0,
+            'major_count' => 3,
+            'minor_count' => 0,
+            'cloudflare_challenged' => false,
+            'suites_json' => [
+                ['name' => 'Checkout', 'passed' => 8, 'failed' => 4, 'total' => 12, 'duration' => 8, 'status' => 'major'],
+            ],
+            'log_output' => 'newer',
+            'started_at' => now()->subMinutes(10),
+            'finished_at' => now()->subMinutes(5),
+        ]);
+
+        $html = $this->get('/qa-pilot?tab=compare')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/id="base-run-deploy_check"[^>]*>.*?value="'.$older->id.'"[^>]*selected/s',
+            $html
+        );
+        $this->assertMatchesRegularExpression(
+            '/id="target-run-deploy_check"[^>]*>.*?value="'.$newer->id.'"[^>]*selected/s',
+            $html
+        );
+        $this->assertStringContainsString('defaults to previous run', $html);
+        $this->assertStringContainsString('defaults to latest run', $html);
     }
 
     public function test_logging_a_critical_defect_flips_release_gate_to_no_go(): void
@@ -185,8 +252,25 @@ class QaPilotTest extends TestCase
         $failedPdf->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF-1.4', $failedPdf->getContent());
 
+        $credentialsPdf = $this->get(route('qa-pilot.reports.login-credentials', absolute: false));
+        $credentialsPdf->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-1.4', $credentialsPdf->getContent());
+
         $markdown = $this->get(route('qa-pilot.reports.markdown', absolute: false));
         $markdown->assertOk()->assertSee('# Deploy Check Summary');
+    }
+
+    public function test_login_page_offers_credentials_pdf_download(): void
+    {
+        $this->flushSession();
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('Download login credentials PDF', false);
+
+        $pdf = $this->get(route('login.credentials-pdf', absolute: false));
+        $pdf->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-1.4', $pdf->getContent());
     }
 
     public function test_defect_exposes_a_copy_ready_trello_card_report_without_creating_cards(): void

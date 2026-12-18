@@ -1,20 +1,53 @@
+@php
+    $workerHealth = $workerHealth ?? ['ready' => false, 'mode' => 'simulation', 'summary' => '', 'checks' => []];
+    $healthTone = match ($workerHealth['mode'] ?? '') {
+        'live_pnpm' => 'border-fix/40 bg-fix-soft text-fix',
+        'live_http' => 'border-warn/40 bg-warn/10 text-warn',
+        default => 'border-line bg-paper text-muted',
+    };
+@endphp
+
 <section class="border border-line bg-panel px-5 py-5" aria-labelledby="runner-heading">
     <h2 id="runner-heading" class="font-serif text-2xl text-ink">Test Runner, Scheduler &amp; Live Console</h2>
     <p class="mt-1 text-sm text-muted">
-        Trigger QA-PS-001 suites against Local, Dev/Staging, or Live with real-time SSE log streaming, cache-mode toggles, log search, and cancellation.
+        Trigger QA-PS-001 suites against Local, Dev/Staging, Live (internal), or Live (www) with real-time SSE log streaming, cache-mode toggles, log search, and cancellation.
         Detected failures are written to Defect Triage when the run finishes.
-        @if (config('qa.simulation_mode'))
-            <span class="font-medium text-warn">Currently running in simulation mode</span> — results come from the in-desk catalog, not a live frontend checkout.
-        @endif
     </p>
+
+    <div class="mt-4 border px-4 py-3 {{ $healthTone }}" role="status" aria-label="Worker readiness">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-[11px] font-medium uppercase tracking-[0.14em]">
+                    Worker · {{ str_replace('_', ' ', strtoupper((string) ($workerHealth['mode'] ?? 'unknown'))) }}
+                </p>
+                <p class="mt-1 text-sm text-ink">{{ $workerHealth['summary'] ?? '' }}</p>
+            </div>
+            <code class="shrink-0 border border-line bg-panel px-2 py-1 font-mono text-[11px] text-muted">php artisan qa:worker-check</code>
+        </div>
+        @if (! empty($workerHealth['checks']))
+            <ul class="mt-3 grid gap-1.5 text-xs text-ink sm:grid-cols-2">
+                @foreach ($workerHealth['checks'] as $check)
+                    <li class="flex gap-2">
+                        <span class="font-mono {{ $check['ok'] ? 'text-fix' : 'text-warn' }}">{{ $check['ok'] ? 'OK' : '!!' }}</span>
+                        <span><span class="font-medium">{{ $check['label'] }}:</span> {{ $check['detail'] }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+        <p class="mt-3 text-[11px] text-muted">
+            Scheduler needs <code class="font-mono">php artisan schedule:work</code> (or Task Scheduler every minute via <code class="font-mono">bin/qa-schedule-run.cmd</code>) and <code class="font-mono">QUEUE_CONNECTION=sync</code> (default) so due jobs actually execute.
+        </p>
+    </div>
 
     <div class="mt-4 flex flex-wrap items-center gap-4">
         <div class="flex items-center gap-2">
             <label for="runner-env" class="text-xs font-medium uppercase tracking-[0.14em] text-muted">Target Environment</label>
             <select id="runner-env" class="border border-line bg-paper px-3 py-1.5 text-sm text-ink">
-                <option value="live">Live (https://www.plumbersstock.com)</option>
-                <option value="dev">Dev / Staging (http://dev.lite.plumbersstock.com)</option>
-                <option value="local">Local (http://localhost:3000)</option>
+                @foreach (\App\Support\QaTargetEnvironments::keys() as $envKey)
+                    <option value="{{ $envKey }}" @selected($envKey === 'live')>
+                        {{ \App\Support\QaTargetEnvironments::label($envKey) }} ({{ config("qa.environments.{$envKey}") }})
+                    </option>
+                @endforeach
             </select>
         </div>
 
@@ -161,9 +194,11 @@
             <div>
                 <label class="block text-[11px] uppercase tracking-[0.12em] text-muted">Environment</label>
                 <select name="environment" class="mt-1 w-full border border-line bg-panel px-2 py-1.5 text-xs text-ink">
-                    <option value="live">Live (https://www.plumbersstock.com)</option>
-                    <option value="dev">Dev / Staging (http://dev.lite.plumbersstock.com)</option>
-                    <option value="local">Local (http://localhost:3000)</option>
+                    @foreach (\App\Support\QaTargetEnvironments::keys() as $envKey)
+                        <option value="{{ $envKey }}" @selected($envKey === 'live')>
+                            {{ \App\Support\QaTargetEnvironments::label($envKey) }} ({{ config("qa.environments.{$envKey}") }})
+                        </option>
+                    @endforeach
                 </select>
             </div>
             <div>
@@ -303,6 +338,7 @@
                 stopBtn?.classList.remove('hidden');
 
                 activeSource = new EventSource(url);
+                let finishedCleanly = false;
 
                 activeSource.addEventListener('log', (event) => {
                     const data = JSON.parse(event.data);
@@ -311,6 +347,7 @@
                 });
 
                 activeSource.addEventListener('done', (event) => {
+                    finishedCleanly = true;
                     const data = JSON.parse(event.data);
                     const logged = Number(data.defects_logged || 0);
                     const linked = Number(data.defects_linked || 0);
@@ -325,8 +362,16 @@
                 });
 
                 activeSource.onerror = () => {
-                    statusEl.textContent = 'Stream ended.';
+                    // EventSource also errors after a normal close(); ignore that case.
+                    if (finishedCleanly) {
+                        return;
+                    }
+
+                    statusEl.textContent = 'Stream disconnected — pnpm may still be running in the background. Check Run History / PSLite test-results.';
+                    allLines.push('[runner] SSE stream disconnected before a Finished event. Open PSLite test-results/deploy-check for the on-disk summary.');
+                    renderLines();
                     stopBtn?.classList.add('hidden');
+                    reloadBtn?.classList.remove('hidden');
                     if (activeSource) {
                         activeSource.close();
                         activeSource = null;

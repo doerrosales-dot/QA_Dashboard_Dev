@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Document;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\RefreshDatabase;
 use Tests\TestCase;
 
 class DocumentTest extends TestCase

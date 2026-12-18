@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use MongoDB\Laravel\Eloquent\Model;
 
 class QaWebhookRule extends Model
 {
+    protected $connection = 'mongodb';
+
     public const CHANNELS = [
         'slack' => 'Slack Webhook',
         'teams' => 'Microsoft Teams',

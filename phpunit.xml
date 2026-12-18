@@ -23,8 +23,9 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
-        <env name="DB_CONNECTION" value="sqlite"/>
-        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="DB_CONNECTION" value="mongodb"/>
+        <env name="DB_URI" value="mongodb://127.0.0.1:27017"/>
+        <env name="DB_DATABASE" value="QA_Dashboard_testing"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
@@ -35,5 +36,13 @@
         <env name="TRELLO_API_KEY" value=""/>
         <env name="TRELLO_TOKEN" value=""/>
         <env name="TRELLO_BOARD_ID" value=""/>
+        <env name="QA_SIMULATION_MODE" value="true"/>
+        <env name="QA_WORKER_CWD" value=""/>
+        <env name="QA_WORKER_INSECURE_SSL" value="false"/>
+        <env name="QA_WORKER_NODE_BIN" value=""/>
+        <env name="QA_WORKER_PATH_PREPEND" value=""/>
+        <env name="QA_ENV_LIVE_URL" value="https://www.plumbersstock.com"/>
+        <env name="QA_ENV_LIVE_WWW_URL" value="https://www.plumbersstock.com"/>
     </php>
 </phpunit>
+

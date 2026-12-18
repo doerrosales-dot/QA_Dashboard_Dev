@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use MongoDB\Laravel\Eloquent\Model;
 
 class QaDefect extends Model
 {
+    protected $connection = 'mongodb';
+
     public const SEVERITIES = ['Critical', 'Major', 'Minor'];
 
     public const OWNERSHIPS = [

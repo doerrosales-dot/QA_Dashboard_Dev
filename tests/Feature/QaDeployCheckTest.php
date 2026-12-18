@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\QaTestRun;
 use App\Services\QaDeployCheckPlan;
 use Database\Seeders\QaPilotSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\RefreshDatabase;
 use Tests\TestCase;
 
 class QaDeployCheckTest extends TestCase

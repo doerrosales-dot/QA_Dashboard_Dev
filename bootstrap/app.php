@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApplyQaExecutionMode;
 use App\Http\Middleware\EnsureDeskAdmin;
 use App\Http\Middleware\RejectCrossSiteWrites;
 use App\Http\Middleware\RequireDeskLogin;
@@ -54,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn () => route('login', absolute: false));
 
         $middleware->web(append: [
+            ApplyQaExecutionMode::class,
             RejectCrossSiteWrites::class,
         ]);
     })

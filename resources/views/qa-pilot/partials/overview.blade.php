@@ -14,14 +14,12 @@
     </div>
 @endif
 
-{{-- Environment Status Cards: Local, Dev/Staging, Live --}}
-<section class="grid gap-4 md:grid-cols-3" aria-label="Environment statuses">
-    @foreach ([
-        'local' => ['Local', 'http://localhost:3000'],
-        'dev' => ['Dev / Staging', 'Pre-deploy regression'],
-        'live' => ['Live Production', 'https://www.plumbersstock.com'],
-    ] as $envKey => [$envTitle, $envSubtitle])
+{{-- Environment Status Cards --}}
+<section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Environment statuses">
+    @foreach (\App\Support\QaTargetEnvironments::keys() as $envKey)
         @php
+            $envTitle = \App\Support\QaTargetEnvironments::label($envKey);
+            $envSubtitle = config("qa.environments.{$envKey}");
             $envRun = $latestByEnv[$envKey] ?? null;
             $badge = match ($envRun?->gate) {
                 'NO-GO' => 'bg-warn/15 text-warn',

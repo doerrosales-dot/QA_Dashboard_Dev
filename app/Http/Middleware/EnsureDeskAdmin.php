@@ -15,7 +15,7 @@ class EnsureDeskAdmin
     public function handle(Request $request, Closure $next): Response
     {
         if (! DeskActor::canManageUsers()) {
-            abort(403, 'Admin panel access requires a QA Lead or Ops Approver desk role.');
+            abort(403, 'Admin panel access requires a QA Lead desk role.');
         }
 
         return $next($request);
