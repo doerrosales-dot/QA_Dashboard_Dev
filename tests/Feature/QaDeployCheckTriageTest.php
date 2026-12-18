@@ -7,6 +7,7 @@ use App\Models\QaAuditLog;
 use App\Models\QaDefect;
 use App\Models\QaScheduledJob;
 use App\Models\QaTestRun;
+use App\Services\QaDefectTriageLogger;
 use App\Services\QaSuiteRunner;
 use App\Services\QaWebhookDispatcher;
 use Tests\RefreshDatabase;
@@ -86,6 +87,63 @@ class QaDeployCheckTriageTest extends TestCase
         $this->assertStringContainsString('4 detected issue(s) already open in Defect Triage.', $body);
         $this->assertDatabaseCount('qa_defects', 4);
         $this->assertSame(4, QaAuditLog::query()->where('action', 'defect.created')->count());
+    }
+
+    public function test_linking_an_open_defect_refreshes_severity_from_latest_detection(): void
+    {
+        $run = QaTestRun::query()->create([
+            'environment' => 'live_www',
+            'runner_type' => 'playwright_smoke',
+            'cache_mode' => 'no-cache',
+            'command' => 'pnpm run test:e2e:live',
+            'status' => 'conditional',
+            'gate' => 'CONDITIONAL',
+            'total_tests' => 54,
+            'passed_tests' => 53,
+            'failed_tests' => 1,
+            'pass_rate' => 98.15,
+            'flake_rate' => 0,
+            'duration_seconds' => 120,
+            'critical_count' => 0,
+            'major_count' => 1,
+            'minor_count' => 0,
+            'cloudflare_challenged' => false,
+            'suites_json' => [],
+            'log_output' => '',
+            'started_at' => now()->subMinutes(5),
+            'finished_at' => now(),
+        ]);
+
+        $defect = QaDefect::query()->create([
+            'qa_test_run_id' => $run->id,
+            'code' => 'PLAYWRIGHT_SMOKE-FAIL',
+            'title' => 'Playwright Live Smoke reported 55 failed case(s)',
+            'suite' => 'Playwright Live Smoke',
+            'environment' => 'live_www',
+            'url' => 'https://www.plumbersstock.com',
+            'expected' => 'The check passes.',
+            'actual' => 'Playwright Live Smoke reported 55 failed case(s)',
+            'severity' => 'Critical',
+            'ownership' => 'Frontend - PSLite',
+            'status' => 'Open',
+            'cloudflare_flagged' => false,
+        ]);
+
+        $summary = app(QaDefectTriageLogger::class)->log($run, [[
+            'code' => 'PLAYWRIGHT_SMOKE-FAIL',
+            'suite' => 'Playwright Live Smoke',
+            'severity' => 'major',
+            'case' => 'Playwright Live Smoke reported 1 failed case(s)',
+            'cloudflare_flagged' => false,
+        ]], false);
+
+        $defect->refresh();
+
+        $this->assertSame(1, $summary['linked']);
+        $this->assertSame(0, $summary['created']);
+        $this->assertSame('Major', $defect->severity);
+        $this->assertSame('Playwright Live Smoke reported 1 failed case(s)', $defect->actual);
+        $this->assertSame(1, QaDefect::query()->where('code', 'PLAYWRIGHT_SMOKE-FAIL')->count());
     }
 
     public function test_detected_issue_reopens_a_verified_closed_defect(): void

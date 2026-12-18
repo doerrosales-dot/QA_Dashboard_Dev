@@ -65,9 +65,18 @@ class QaDefectTriageLogger
 
         if ($open !== null) {
             $dirty = false;
+            $severity = $this->normalizeSeverity($issue['severity']);
 
             if ($open->qa_test_run_id !== $run->id) {
                 $open->qa_test_run_id = $run->id;
+                $dirty = true;
+            }
+
+            // Keep severity aligned with the latest detection (e.g. Critical tooling
+            // outage that later becomes a single Major case failure).
+            if ($open->severity !== $severity) {
+                $open->severity = $severity;
+                $open->sla_due_at = $this->slaDueAt($severity);
                 $dirty = true;
             }
 
