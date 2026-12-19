@@ -26,6 +26,7 @@ class StoreLoginRequest extends FormRequest
         return [
             'email' => ['nullable', 'email', 'max:255'],
             'password' => ['required', 'string', 'max:200'],
+            'remember' => ['sometimes', 'boolean'],
             'actor_name' => ['nullable', 'string', 'max:100'],
             'actor_role' => ['nullable', 'string', Rule::in(QaAuditLog::ROLES)],
         ];
@@ -52,7 +53,7 @@ class StoreLoginRequest extends FormRequest
                     ]);
                 }
 
-                Auth::login($user);
+                Auth::login($user, $this->boolean('remember'));
 
                 return $user;
             }

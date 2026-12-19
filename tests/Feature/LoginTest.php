@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Database\Seeders\DeskOperatorSeeder;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Tests\RefreshDatabase;
 use Tests\TestCase;
@@ -31,6 +32,8 @@ class LoginTest extends TestCase
             ->assertSee('Sign in', false)
             ->assertSee('Use the email and password from your approved registration', false)
             ->assertSee('Use shared desk password instead', false)
+            ->assertSee('Remember me', false)
+            ->assertSee('name="remember"', false)
             ->assertSee(route('register', absolute: false), false);
     }
 
@@ -175,6 +178,108 @@ class LoginTest extends TestCase
         $this->assertAuthenticatedAs($user->fresh());
         $this->assertSame('Approved Engineer', session('desk.actor_name'));
         $this->assertSame('QA Engineer', session('desk.actor_role'));
+    }
+
+    public function test_operator_login_with_remember_me_sets_a_remember_cookie(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'remember.me@desk.local',
+            'status' => User::STATUS_APPROVED,
+            'password' => 'securepass',
+        ]);
+
+        $response = $this->from(route('login', absolute: false))
+            ->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('login.store', absolute: false), [
+                'email' => 'remember.me@desk.local',
+                'password' => 'securepass',
+                'remember' => '1',
+            ]);
+
+        $response
+            ->assertRedirect(route('cards.index', absolute: false))
+            ->assertCookie(Auth::guard()->getRecallerName());
+
+        $this->assertAuthenticatedAs($user->fresh());
+    }
+
+    public function test_operator_login_without_remember_me_does_not_set_a_remember_cookie(): void
+    {
+        User::factory()->create([
+            'email' => 'session.only@desk.local',
+            'status' => User::STATUS_APPROVED,
+            'password' => 'securepass',
+        ]);
+
+        $this->from(route('login', absolute: false))
+            ->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('login.store', absolute: false), [
+                'email' => 'session.only@desk.local',
+                'password' => 'securepass',
+            ])
+            ->assertRedirect(route('cards.index', absolute: false))
+            ->assertCookieMissing(Auth::guard()->getRecallerName());
+    }
+
+    public function test_remember_me_restores_the_operator_after_the_session_ends(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'remember.restore@desk.local',
+            'status' => User::STATUS_APPROVED,
+            'password' => 'securepass',
+        ]);
+
+        $login = $this->from(route('login', absolute: false))
+            ->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('login.store', absolute: false), [
+                'email' => 'remember.restore@desk.local',
+                'password' => 'securepass',
+                'remember' => '1',
+            ]);
+
+        $recaller = Auth::guard()->getRecallerName();
+        $login->assertCookie($recaller);
+
+        $this->flushSession();
+        Auth::forgetGuards();
+
+        $this->withUnencryptedCookie($recaller, $login->getCookie($recaller, false)->getValue())
+            ->get('/')
+            ->assertOk();
+
+        $this->assertAuthenticatedAs($user->fresh());
+        $this->assertSame($user->name, session('desk.actor_name'));
+    }
+
+    public function test_sign_out_clears_the_remember_me_cookie(): void
+    {
+        User::factory()->create([
+            'email' => 'remember.logout@desk.local',
+            'status' => User::STATUS_APPROVED,
+            'password' => 'securepass',
+        ]);
+
+        $login = $this->from(route('login', absolute: false))
+            ->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('login.store', absolute: false), [
+                'email' => 'remember.logout@desk.local',
+                'password' => 'securepass',
+                'remember' => '1',
+            ]);
+
+        $recaller = Auth::guard()->getRecallerName();
+        $login
+            ->assertRedirect(route('cards.index', absolute: false))
+            ->assertCookie($recaller);
+
+        $this->withUnencryptedCookie($recaller, $login->getCookie($recaller, false)->getValue())
+            ->from('/')
+            ->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('logout', absolute: false))
+            ->assertRedirect(route('login', absolute: false))
+            ->assertCookieExpired($recaller);
+
+        $this->assertGuest();
     }
 
     public function test_registered_user_login_rejects_wrong_password(): void

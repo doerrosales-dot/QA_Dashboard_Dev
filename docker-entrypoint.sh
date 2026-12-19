@@ -14,14 +14,13 @@ case "${APP_KEY:-}" in
     ;;
 esac
 
-# Prefer a durable volume-mounted SQLite file when present. Do not wipe the DB
-# on boot — only migrate. The 4-week checklist is required for the tracker.
-# Demo runs and operators are seeded only when SEED_DEMO_DATA=true.
-mkdir -p database
-if [ ! -f database/database.sqlite ]; then
-  touch database/database.sqlite
+if [ -z "${DB_URI:-}" ]; then
+  echo "DB_URI is required for MongoDB."
+  exit 1
 fi
 
+# Do not wipe the DB on boot — only migrate. The 4-week checklist is required for the tracker.
+# Demo runs and operators are seeded only when SEED_DEMO_DATA=true.
 php artisan migrate --force
 
 php artisan db:seed --class=QaPilotMilestoneSeeder --force

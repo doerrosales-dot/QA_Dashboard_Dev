@@ -90,6 +90,19 @@
                         @enderror
                     </div>
 
+                    <label for="remember" class="flex items-center gap-2 text-sm text-[#5c554d]">
+                        <input
+                            id="remember"
+                            name="remember"
+                            type="checkbox"
+                            value="1"
+                            @checked(old('remember'))
+                            @disabled(! $deskConfigured)
+                            class="h-4 w-4 border border-[#cbbfae] bg-[#efeae1] accent-[#221e1a] disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                        Remember me
+                    </label>
+
                     <button
                         type="submit"
                         @disabled(! $deskConfigured)
